@@ -175,7 +175,9 @@ export const auditLogs = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
-    actorRoleSnapshot: text("actor_role_snapshot").notNull(),
+    // System-originated events have no human role; keep this nullable and text
+    // so "system" is representable independently of the user_role enum.
+    actorRoleSnapshot: text("actor_role_snapshot"),
     targetType: text("target_type").notNull(),
     targetId: text("target_id").notNull(),
     action: text("action").notNull(),
