@@ -44,6 +44,12 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
   const to = (body as Record<string, unknown> | null)?.to;
   if (typeof to !== "string") return errorResponse("Missing target status", 422);
 
+  // Refund settlement must run through the dedicated financial endpoint,
+  // which validates spend and calculates the refund atomically.
+  if (order.status === "paused_pending_settlement") {
+    return errorResponse("Use the settlement endpoint for refund transitions", 403);
+  }
+
   if (!isAllowedTransition(order.status, to as never)) {
     return errorResponse(`Transition ${order.status} -> ${to} is not allowed`, 409);
   }
