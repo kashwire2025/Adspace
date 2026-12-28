@@ -80,7 +80,13 @@ ALTER TABLE "orders" ALTER COLUMN "refunded_cents" DROP NOT NULL;
 --> statement-breakpoint
 ALTER TABLE "payments" ALTER COLUMN "currency" TYPE char(3) USING "currency"::char(3);
 --> statement-breakpoint
-UPDATE "payments" SET "webhook_verified_at" = now() WHERE "webhook_verified_at" IS NULL;
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.payments WHERE webhook_verified_at IS NULL) THEN
+    RAISE EXCEPTION 'Cannot require webhook_verified_at: existing payment rows lack a verified timestamp; reconcile them explicitly before migration';
+  END IF;
+END
+$;
 --> statement-breakpoint
 ALTER TABLE "payments" ALTER COLUMN "webhook_verified_at" SET DEFAULT now();
 --> statement-breakpoint
