@@ -330,7 +330,7 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 - `requireUserApi()` is used by the Stage 2 route handlers to return `401` JSON.
 
 Server Actions are same-origin via Next's built-in checks; `SameSite=Lax` adds
-defense in depth. Login rate limiting and password reset remain outstanding. Email verification is implemented, but its token-consumption flow is being hardened.
+defense in depth. Login rate limiting and password reset remain outstanding. The email-verification token-consumption endpoint uses an atomic one-time update; the token-issuance and registration flow still needs implementation and review.
 
 ## PWA and performance shell
 
@@ -393,6 +393,5 @@ npm run build       # success; /, /login static; /dashboard, /orders dynamic
 ## Not implemented yet
 
 Checkout UI, payment-gateway charge/capture API calls, staff assignment management
-screens, audit-log writes for these routes, rate limiting, email verification, and
-password reset are still out of scope. The order, pricing, access, webhook, and
+screens and complete audit coverage for all routes, login rate limiting, email-verification token issuance/registration, and password reset are still outstanding. The order, pricing, access, webhook, and
 draft-migration pieces above are implemented.
