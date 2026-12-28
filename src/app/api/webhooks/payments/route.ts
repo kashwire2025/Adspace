@@ -13,6 +13,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const MAX_WEBHOOK_BYTES = 64 * 1024;
 const SIGNATURE_HEADERS = [
   "x-payment-signature",
   "x-webhook-signature",
@@ -20,13 +21,67 @@ const SIGNATURE_HEADERS = [
   "signature",
 ] as const;
 
+async function readLimitedBody(request: Request): Promise<
+  | { ok: true; body: string }
+  | { ok: false; reason: "too_large" | "invalid_encoding" }
+> {
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BYTES) {
+    return { ok: false, reason: "too_large" };
+  }
+
+  if (!request.body) return { ok: true, body: "" };
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+
+      total += value.byteLength;
+      if (total > MAX_WEBHOOK_BYTES) {
+        await reader.cancel();
+        return { ok: false, reason: "too_large" };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return { ok: true, body: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { ok: false, reason: "invalid_encoding" };
+  }
+}
+
 /**
- * Payment gateway webhook. The raw request body is verified with an HMAC-SHA-512
- * signature before any JSON parsing or database work. Frontend redirects never
- * reach this endpoint and never determine payment state.
+ * Verify the exact raw body before parsing. The request is size-limited because
+ * this endpoint is public and unauthenticated.
+ *
+ * The HMAC algorithm/header format must match the payment provider's official
+ * contract before production payment traffic is enabled.
  */
 export async function POST(request: Request): Promise<Response> {
-  const rawBody = await request.text();
+  const read = await readLimitedBody(request);
+  if (!read.ok) {
+    return read.reason === "too_large"
+      ? errorResponse("Webhook payload is too large", 413)
+      : errorResponse("Webhook payload must be valid UTF-8", 400);
+  }
+  const rawBody = read.body;
 
   const signature = SIGNATURE_HEADERS.map((name) =>
     request.headers.get(name),
