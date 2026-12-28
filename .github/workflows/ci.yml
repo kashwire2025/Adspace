@@ -30,6 +30,8 @@ jobs:
         run: npx wrangler types --env-interface CloudflareEnv
       - name: Validate Drizzle snapshot chain
         run: |
+          baseline_hash="$(sha256sum drizzle/0000_gray_lifeguard.sql | cut -d' ' -f1)"
+          grep -q "$baseline_hash" scripts/baseline-existing-neon.sql
           before="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
           DATABASE_URL=postgresql://drizzle:drizzle@127.0.0.1:5432/adspace npx drizzle-kit generate --name=ci_schema_check
           after="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
