@@ -3,7 +3,57 @@ main = ".open-next/worker.js"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
 preview_urls = true
-previews = { }
+[observability]
+enabled = true
+head_sampling_rate = 1.0
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1.0
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+persist = true
+
+[previews]
+[previews.vars]
+APP_ENV = "preview"
+
+[previews.observability]
+enabled = true
+head_sampling_rate = 1.0
+redact_query_string = true
+
+[previews.observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1.0
+persist = true
+
+[previews.observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+persist = true
+
+[[previews.ratelimits]]
+name = "LOGIN_IP_LIMITER"
+namespace_id = "2026122811"
+
+[previews.ratelimits.simple]
+limit = 10
+period = 60
+
+[[previews.ratelimits]]
+name = "LOGIN_EMAIL_LIMITER"
+namespace_id = "2026122812"
+
+[previews.ratelimits.simple]
+limit = 5
+period = 60
 
 [assets]
 directory = ".open-next/assets"
