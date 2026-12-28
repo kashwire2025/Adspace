@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import {
+  SESSION_COOKIE,
+  verifySessionToken,
+} from "@/lib/auth/session-token";
+
+const PROTECTED_PREFIXES = ["/dashboard", "/orders"];
+
+function redirectToLogin(request: NextRequest): NextResponse {
+  const url = request.nextUrl.clone();
+  url.pathname = "/login";
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
+/**
+ * Optimistic edge guard: rejects missing, malformed, unsigned, or expired
+ * sessions with a proper 307 before rendering protected pages. The authoritative
+ * check (status active + tokenVersion) still runs in the authenticated layout.
+ */
+export async function middleware(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+
+  if (!isProtected) {
+    return NextResponse.next();
+  }
+
+  const secret = process.env.SESSION_SECRET?.trim();
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+
+  if (!secret || secret.length < 32 || !token) {
+    return redirectToLogin(request);
+  }
+
+  const claims = await verifySessionToken(token, secret);
+  if (!claims) {
+    return redirectToLogin(request);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/dashboard/:path*", "/orders/:path*"],
+};

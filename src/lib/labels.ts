@@ -1,0 +1,16 @@
+import type { OrderStatus } from "./db/schema";
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pending_payment: "Pending payment",
+  paid: "Paid",
+  in_review: "In review",
+  live: "Live",
+  rejected: "Rejected",
+  paused_pending_settlement: "Paused / settlement pending",
+  refunded: "Refunded",
+  partially_refunded: "Partially refunded",
+};
+
+export function orderStatusLabel(status: OrderStatus): string {
+  return ORDER_STATUS_LABELS[status];
+}

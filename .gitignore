@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+build/
+.drizzle
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage/
+*.tsbuildinfo
