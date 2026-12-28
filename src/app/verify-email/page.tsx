@@ -34,7 +34,11 @@ export default function VerifyEmailPage() {
         cache: "no-store",
         referrerPolicy: "no-referrer",
       });
-      const result = await response.json().catch(() => ({}));
+      const raw: unknown = await response.json().catch(() => ({}));
+      const result =
+        raw && typeof raw === "object"
+          ? (raw as { error?: string })
+          : {};
       if (response.ok) {
         setComplete(true);
         setStatus("Email verified! You can now sign in.");
