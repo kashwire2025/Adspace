@@ -54,3 +54,23 @@ export async function assertNotSelfModification(input: {
   }
   return assertOwnerSupremacy(input);
 }
+export async function assertNotOwnerTarget(input: {
+  actorId: string;
+  actorRole: string;
+  targetId: string;
+  targetRole: string;
+  action: string;
+}): Promise<GuardResult> {
+  if (input.targetRole === "owner") {
+    await writeAuditLog({
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      action: `${input.action}.forbidden`,
+      targetType: "user",
+      targetId: input.targetId,
+      metadata: { reason: "CANNOT_MODIFY_OWNER_ACCOUNT" },
+    });
+    return { ok: false, status: 403, error: "CANNOT_MODIFY_OWNER_ACCOUNT" };
+  }
+  return { ok: true };
+}

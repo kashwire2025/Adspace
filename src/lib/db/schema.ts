@@ -122,6 +122,9 @@ export const orders = pgTable(
     status: orderStatusEnum("status").notNull().default("pending_payment"),
     finalSpentCents: integer("final_spent_cents"),
     refundedCents: integer("refunded_cents").notNull().default(0),
+    isPublicShareEnabled: boolean("is_public_share_enabled").notNull().default(false),
+    refundDisbursedAt: timestamp("refund_disbursed_at", { withTimezone: true }),
+    gatewayRefundRef: text("gateway_refund_ref"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

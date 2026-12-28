@@ -23,6 +23,10 @@ export async function POST(_request: Request, { params }: RouteContext): Promise
   const db = getDb();
   const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!target) return errorResponse("User not found", 404);
+  if (target.role === "owner") {
+    await writeAuditLog({ actorId: user.id, actorRole: user.role, action: "staff.revoke.forbidden", targetType: "user", targetId: id, metadata: { reason: "CANNOT_MODIFY_OWNER_ACCOUNT" } });
+    return errorResponse("CANNOT_MODIFY_OWNER_ACCOUNT", 403);
+  }
 
   await db
     .update(users)
