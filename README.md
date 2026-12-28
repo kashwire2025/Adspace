@@ -66,6 +66,8 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ├── drizzle/
 │   ├── 0000_gray_lifeguard.sql
 │   ├── 0001_futuristic_mister_sinister.sql
+│   ├── 0002_owner_dashboard.sql
+│   ├── 0003_email_verification.sql
 │   └── meta/
 │       ├── 0000_snapshot.json
 │       ├── 0001_snapshot.json
