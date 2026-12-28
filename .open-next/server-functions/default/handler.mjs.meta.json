@@ -4494,7 +4494,7 @@
       "format": "cjs"
     },
     ".open-next/server-functions/default/.next/server/chunks/ssr/_0ytt1elf2h16a._.js": {
-      "bytes": 295420,
+      "bytes": 296807,
       "imports": [],
       "format": "cjs"
     },
@@ -5180,7 +5180,7 @@
       "format": "cjs"
     },
     ".open-next/server-functions/default/.next/server/chunks/_19kt97nmvlvrg._.js": {
-      "bytes": 228339,
+      "bytes": 229884,
       "imports": [],
       "format": "cjs"
     },
@@ -10291,7 +10291,7 @@
           "bytesInOutput": 2659
         },
         ".open-next/server-functions/default/.next/server/chunks/ssr/_0ytt1elf2h16a._.js": {
-          "bytesInOutput": 319286
+          "bytesInOutput": 320719
         },
         ".open-next/server-functions/default/.next/server/chunks/ssr/_next-internal_server_app_(app)_admin_audit_page_actions_mjs_1rhb_f3ycvaxd._.js": {
           "bytesInOutput": 390
@@ -10450,7 +10450,7 @@
           "bytesInOutput": 1715
         },
         ".open-next/server-functions/default/.next/server/chunks/_19kt97nmvlvrg._.js": {
-          "bytesInOutput": 253908
+          "bytesInOutput": 255483
         },
         ".open-next/server-functions/default/.next/server/chunks/_1d_y8y4hj6mvg._.js": {
           "bytesInOutput": 112660
@@ -10771,7 +10771,7 @@
           "bytesInOutput": 76207
         }
       },
-      "bytes": 4107514
+      "bytes": 4110522
     }
   }
 }

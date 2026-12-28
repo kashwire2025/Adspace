@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -9,6 +10,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -78,6 +80,46 @@ export const staffAssignments = pgTable(
   ],
 );
 
+
+export const campaignMetricsDaily = pgTable(
+  "campaign_metrics_daily",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    metricDate: date("metric_date").notNull(),
+    reach: integer("reach").notNull().default(0),
+    impressions: integer("impressions").notNull().default(0),
+    clicksVisitors: integer("clicks_visitors").notNull().default(0),
+    countryBreakdown: jsonb("country_breakdown")
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
+    regionBreakdown: jsonb("region_breakdown")
+      .$type<Record<string, number>>()
+      .notNull()
+      .default({}),
+    syncedAt: timestamp("synced_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("campaign_metrics_daily_order_date_unique").on(
+      table.orderId,
+      table.metricDate,
+    ),
+    index("campaign_metrics_daily_order_date_idx").on(
+      table.orderId,
+      table.metricDate,
+    ),
+    check(
+      "campaign_metrics_daily_non_negative_check",
+      sql`reach >= 0 AND impressions >= 0 AND clicks_visitors >= 0`,
+    ),
+  ],
+);
+
 export const platformConfigs = pgTable(
   "platform_configs",
   {
@@ -123,6 +165,10 @@ export const orders = pgTable(
     finalSpentCents: integer("final_spent_cents"),
     refundedCents: integer("refunded_cents").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    publicSlug: text("public_slug").unique(),
+    isPublicShareEnabled: boolean("is_public_share_enabled").notNull().default(false),
+    liveStartedAt: timestamp("live_started_at", { withTimezone: true }),
+    campaignEndsAt: timestamp("campaign_ends_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
@@ -143,6 +189,7 @@ export const orders = pgTable(
     index("orders_platform_key_idx").on(table.platformKey),
     index("orders_assigned_staff_id_idx").on(table.assignedStaffId),
     index("orders_created_at_idx").on(table.createdAt),
+    index("orders_public_slug_idx").on(table.publicSlug).where(sql`is_public_share_enabled = true`),
   ],
 );
 
