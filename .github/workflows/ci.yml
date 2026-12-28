@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Validate Wrangler bindings
+        run: npx wrangler types --env-interface CloudflareEnv
       - name: Type-check
         run: npm run typecheck
       - name: Unit tests
