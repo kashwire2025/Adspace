@@ -28,6 +28,12 @@ jobs:
         run: npm ci
       - name: Validate Wrangler bindings
         run: npx wrangler types --env-interface CloudflareEnv
+      - name: Validate Drizzle snapshot chain
+        run: |
+          DATABASE_URL=postgresql://drizzle:drizzle@127.0.0.1:5432/adspace npx drizzle-kit generate --name=schema_reconciliation
+          generated="$(ls -1t drizzle/*.sql | head -n 1)"
+          echo "Generated migration: $generated"
+          cat "$generated"
       - name: Type-check
         run: npm run typecheck
       - name: Unit tests
