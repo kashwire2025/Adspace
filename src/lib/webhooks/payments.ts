@@ -252,5 +252,5 @@ export async function processPaymentWebhook(
     throw new WebhookHttpError("Payment amount or currency does not match order", 409);
   }
 
-  return transactionResult.value;
+  return transactionResult.value as PaymentWebhookResult;
 }
