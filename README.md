@@ -329,15 +329,18 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   to the live catalog, but the snapshot chain and a fresh-database baseline
   still need to be regenerated and tested. Do not run `npm run db:generate`
   or `npm run db:migrate` against production until that work is complete.
-- **The connected Neon production schema is not aligned with the checked-in Drizzle
-  schema or initial baseline.** Production has nine public tables, additional
-  production-only tables/columns, and material differences in column types,
-  nullability, defaults, constraints, indexes, and foreign keys. No Drizzle
-  migration ledger exists in either the public or drizzle schema. Do not run
-  `npm run db:migrate` against that existing project. Reconcile the complete live
-  schema and establish a non-destructive baseline on a temporary branch first.
-  The existing SQL migrations are for a new empty database only; they are not a
-  safe upgrade path for the connected production database.
+- **Existing Neon baseline:** production has nine public tables and no
+  `drizzle.__drizzle_migrations` ledger. The guarded
+  `scripts/baseline-existing-neon.sql` script records the existing schema as
+  migration `0000` without altering application data. It has been tested on a
+  separate Neon clone; it has not been run on production. Only after an approved
+  backup/restore point and explicit production approval should it be run, followed
+  by `npm run db:migrate` to apply `0001`–`0005`.
+- The migration sequence was tested on a temporary Neon clone. It adds the
+  missing `draft` status, converts the audit actor snapshot to nullable text,
+  and reconciles the production columns, tables, constraints, indexes and
+  foreign-key names. Never run `npm run db:migrate` against production without
+  first running the guarded baseline script and obtaining approval.
 - Seed (`scripts/seed.ts`) is idempotent:
   - Upserts one `owner` user from `SEED_OWNER_*` and resets its password on every
     run (and resets `token_version` to 1, invalidating sessions).
