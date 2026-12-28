@@ -2,6 +2,8 @@
 -- make this migration safe to run after the existing production schema has
 -- been baselined. Currency conversion is preceded by a data validation check.
 
+DROP TYPE IF EXISTS "public"."allowed_task";
+--> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "campaign_metrics_daily" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "order_id" uuid NOT NULL,
