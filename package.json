@@ -11,7 +11,9 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -29,9 +31,12 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   }
 }
