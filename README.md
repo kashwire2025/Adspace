@@ -69,9 +69,13 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │   ├── 0002_owner_dashboard.sql
 │   ├── 0003_email_verification.sql
 │   ├── 0004_system_audit_role.sql
+│   ├── 0005_schema_reconciliation.sql
 │   └── meta/
 │       ├── 0000_snapshot.json
 │       ├── 0001_snapshot.json
+│       ├── 0002_snapshot.json
+│       ├── 0003_snapshot.json
+│       ├── 0004_snapshot.json
 │       └── _journal.json
 ├── next.config.ts
 ├── package.json
@@ -144,7 +148,9 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │       ├── labels.ts
 │       ├── pricing.ts
 │       ├── schemas/order.ts
-│       ├── security/destination.ts
+│       ├── security/
+│       │   ├── destination.ts
+│       │   └── login-rate-limit.ts
 │       ├── utils.ts
 │       └── webhooks/payments.ts
 ├── middleware.ts
@@ -316,6 +322,7 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
   - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
   - `0004_system_audit_role.sql` — makes audit actor-role snapshots nullable text so system events are representable.
+  - `0005_schema_reconciliation.sql` — reconciles the full nine-table schema, production column defaults/nullability/types, foreign-key names, checks and indexes. It is idempotent for the observed production catalog and was tested on a temporary Neon clone.
 - The Drizzle journal registers five SQL migrations (`0000`–`0004`). The
   metadata snapshots still stop at `0001`; the schema was recently reconciled
   to the live catalog, but the snapshot chain and a fresh-database baseline
