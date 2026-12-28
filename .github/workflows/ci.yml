@@ -34,6 +34,13 @@ jobs:
           generated="$(ls -1t drizzle/*.sql | head -n 1)"
           echo "Generated migration: $generated"
           cat "$generated"
+      - name: Upload generated Drizzle artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: drizzle-schema-reconciliation
+          path: |
+            drizzle/0005_schema_reconciliation.sql
+            drizzle/meta/0005_snapshot.json
       - name: Type-check
         run: npm run typecheck
       - name: Unit tests
