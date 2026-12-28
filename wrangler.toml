@@ -2,6 +2,9 @@ name = "adspace"
 main = ".open-next/worker.js"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
+
+[secrets]
+required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY"]
 preview_urls = true
 [observability]
 enabled = true
@@ -20,6 +23,8 @@ head_sampling_rate = 0.1
 persist = true
 
 [previews]
+[previews.secrets]
+required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY"]
 [previews.vars]
 APP_ENV = "preview"
 
