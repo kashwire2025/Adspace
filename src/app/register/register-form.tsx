@@ -20,7 +20,6 @@ export function RegisterForm() {
           name: formData.get("name"),
           email: formData.get("email"),
           password: formData.get("password"),
-          termsAccepted: formData.get("termsAccepted") === "on",
         }),
         cache: "no-store",
       });
@@ -64,10 +63,6 @@ export function RegisterForm() {
               className="mt-1.5 w-full rounded-lg border border-navy-100 px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20" />
             <p className="mt-1 text-xs text-navy-700/60">Use at least 12 characters.</p>
           </div>
-          <label className="flex items-start gap-2 text-sm text-navy-700/80">
-            <input name="termsAccepted" type="checkbox" required className="mt-1" />
-            <span>I agree to the Adspace terms and conditions.</span>
-          </label>
           {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
           <button type="submit" disabled={pending}
             className="w-full rounded-lg bg-navy-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60">
