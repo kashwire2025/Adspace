@@ -21,7 +21,7 @@ const SIGNATURE_HEADERS = [
 ] as const;
 
 /**
- * Payment gateway webhook. The raw request body is verified with an HMAC-SHA-256
+ * Payment gateway webhook. The raw request body is verified with an HMAC-SHA-512
  * signature before any JSON parsing or database work. Frontend redirects never
  * reach this endpoint and never determine payment state.
  */
