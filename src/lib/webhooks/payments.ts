@@ -176,11 +176,14 @@ export async function processPaymentWebhook(
       const [winner] = await findPayment();
       if (isSamePayment(winner)) {
         return {
-          success: true,
-          orderId: order.id,
-          duplicate: true,
-          paid: true,
-          ignored: false,
+          kind: "success" as const,
+          value: {
+            success: true,
+            orderId: order.id,
+            duplicate: true,
+            paid: true,
+            ignored: false,
+          },
         };
       }
 
