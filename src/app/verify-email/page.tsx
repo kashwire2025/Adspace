@@ -5,18 +5,22 @@ import { useSearchParams } from "next/navigation";
 
 export default function VerifyEmailPage() {
   const params = useSearchParams();
-  const token = params.get("token");
+  const tokenFromUrl = params.get("token");
+  const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const token = verificationToken ?? tokenFromUrl;
   const [status, setStatus] = useState("Confirm your email address to finish setting up your account.");
   const [submitting, setSubmitting] = useState(false);
   const [complete, setComplete] = useState(false);
 
   useEffect(() => {
-    if (token) {
-      // Keep the token only in component state; remove it from browser history
-      // before any subsequent navigation or third-party resource requests.
+    if (tokenFromUrl) {
+      // Keep the token in component state before removing it from the URL.
+      // Next.js synchronizes native history changes with useSearchParams, so
+      // retaining local state prevents the token disappearing on rerender.
+      setVerificationToken(tokenFromUrl);
       window.history.replaceState(null, "", "/verify-email");
     }
-  }, [token]);
+  }, [tokenFromUrl]);
 
   async function verifyEmail() {
     if (!token || submitting || complete) return;
