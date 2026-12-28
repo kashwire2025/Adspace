@@ -36,6 +36,7 @@ async function main() {
       role: "owner",
       status: "active",
       tokenVersion: 1,
+      emailVerifiedAt: new Date(),
       passwordHash,
     })
     .onConflictDoUpdate({
@@ -46,6 +47,7 @@ async function main() {
         status: "active",
         passwordHash,
         tokenVersion: 1,
+        emailVerifiedAt: new Date(),
         deletedAt: null,
       },
     })
