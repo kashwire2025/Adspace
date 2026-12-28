@@ -29,7 +29,7 @@ Then:
 
 ```bash
 npm install
-npm run db:migrate   # apply drizzle/0000 and 0001 migrations to Neon
+npm run db:migrate   # new empty databases only; reconcile existing Neon first
 npm run db:seed      # create/refresh the owner + active platform configs
 npm run dev
 ```
@@ -292,15 +292,18 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 
 ## Migration and seed
 
-- Migrations:
-  - `drizzle/0000_gray_lifeguard.sql` — baseline six tables, four enums, 12
-    secondary indexes, CHECK constraints, and all foreign keys.
-  - `drizzle/0001_futuristic_mister_sinister.sql` — adds the `draft` value to
-    `order_status` for duplicated drafts.
-- Both were generated with drizzle-kit. `0000` was executed successfully against
-  an embedded PostgreSQL-compatible engine to validate the SQL. `0001` has not
-  been applied to a Neon instance because no credentials were provided; run
-  `npm run db:migrate` to apply pending migrations in order.
+- Migration files currently present:
+  - `0000_gray_lifeguard.sql` — baseline tables, enums, indexes, checks, and foreign keys.
+  - `0001_futuristic_mister_sinister.sql` — adds the `draft` order status.
+  - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
+  - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
+- **Migration state is unresolved for the connected Neon project.** The Drizzle
+  journal currently records only `0000` and `0001`, while the live Neon schema
+  already contains the `0002`/`0003` objects. A read-only catalog check found no
+  table whose name indicates a Drizzle migration ledger. Do not run
+  `npm run db:migrate` against that existing project until its schema and migration
+  history have been reconciled. For a new empty database, review all four SQL files
+  and repair the journal before applying them.
 - Seed (`scripts/seed.ts`) is idempotent:
   - Upserts one `owner` user from `SEED_OWNER_*` and resets its password on every
     run (and resets `token_version` to 1, invalidating sessions).
