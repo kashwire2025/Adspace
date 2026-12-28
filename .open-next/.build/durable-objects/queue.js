@@ -301,7 +301,7 @@ var DOQueueHandler = class extends DurableObject {
           // We cannot use the deduplication id because it's not unique per route - every time a route is revalidated, the deduplication id is different.
           routeKey,
           revalidationStartSeconds,
-          "4oS3hyjb5zsZxVy1QSmxl"
+          "tmxcvzqk4UNraRKVHU_Wv"
         );
       }
       this.removeFromFailedState(msg.MessageDeduplicationId);
@@ -357,7 +357,7 @@ var DOQueueHandler = class extends DurableObject {
     }
     this.routeInFailedState.set(msg.MessageDeduplicationId, updatedFailedState);
     if (!this.disableSQLite) {
-      this.sql.exec("INSERT OR REPLACE INTO failed_state (id, data, buildId) VALUES (?, ?, ?)", msg.MessageDeduplicationId, JSON.stringify(updatedFailedState), "4oS3hyjb5zsZxVy1QSmxl");
+      this.sql.exec("INSERT OR REPLACE INTO failed_state (id, data, buildId) VALUES (?, ?, ?)", msg.MessageDeduplicationId, JSON.stringify(updatedFailedState), "tmxcvzqk4UNraRKVHU_Wv");
     }
     await this.addAlarm();
   }
@@ -409,8 +409,8 @@ var DOQueueHandler = class extends DurableObject {
       return;
     this.sql.exec("CREATE TABLE IF NOT EXISTS failed_state (id TEXT PRIMARY KEY, data TEXT, buildId TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS sync (id TEXT PRIMARY KEY, lastSuccess INTEGER, buildId TEXT)");
-    this.sql.exec("DELETE FROM failed_state WHERE buildId != ?", "4oS3hyjb5zsZxVy1QSmxl");
-    this.sql.exec("DELETE FROM sync WHERE buildId != ?", "4oS3hyjb5zsZxVy1QSmxl");
+    this.sql.exec("DELETE FROM failed_state WHERE buildId != ?", "tmxcvzqk4UNraRKVHU_Wv");
+    this.sql.exec("DELETE FROM sync WHERE buildId != ?", "tmxcvzqk4UNraRKVHU_Wv");
     const failedStateCursor = this.sql.exec("SELECT * FROM failed_state");
     for (const row of failedStateCursor) {
       this.routeInFailedState.set(row.id, JSON.parse(row.data));

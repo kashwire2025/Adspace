@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 
 import { getWebhookDb } from "../db/transaction-client";
 import { auditLogs, orders, payments } from "../db/schema";
@@ -140,7 +140,10 @@ export async function processPaymentWebhook(
       payload.amount_paid_cents !== order.totalChargedCents ||
       payload.currency !== order.currency
     ) {
-      await tx.insert(auditLogs).values({
+      const since = new Date(Date.now() - 60000);
+      const recent = await tx.select({ id: auditLogs.id }).from(auditLogs).where(and(eq(auditLogs.targetId, order.id), eq(auditLogs.action, "webhook_amount_mismatch"), gte(auditLogs.createdAt, since))).limit(1);
+      if (recent.length === 0) {
+        await tx.insert(auditLogs).values({
         actorId: null,
         actorRoleSnapshot: "system",
         targetType: "order",
@@ -154,6 +157,7 @@ export async function processPaymentWebhook(
           received_currency: payload.currency,
         },
       });
+      }
       throw new WebhookHttpError("Payment amount or currency does not match order", 409);
     }
 

@@ -1,0 +1,98 @@
+import { eq } from "drizzle-orm";
+
+import { getWebhookDb } from "@/lib/db/transaction-client";
+import { auditLogs, orders } from "@/lib/db/schema";
+import { writeAuditLog } from "@/lib/admin/audit";
+
+export type SettleRefundResult = {
+  orderId: string;
+  status: string;
+  refundableAdSpendCents: number;
+  refundableCommissionCents: number;
+  totalRefundCents: number;
+  idempotentReplay: boolean;
+};
+
+export type CommissionRule = "non_refundable_once_live" | "pro_rata";
+
+export async function settleOrderRefund(input: {
+  orderId: string;
+  finalSpentCents: number;
+  commissionRule: CommissionRule;
+  actorId: string | null;
+  actorRole: string;
+}): Promise<SettleRefundResult> {
+  const db = getWebhookDb();
+
+  return db.transaction(async (tx) => {
+    const [locked] = await tx
+      .select()
+      .from(orders)
+      .where(eq(orders.id, input.orderId))
+      .for("update");
+    if (!locked) throw new Error("Order not found");
+
+    // Idempotent replay: already settled.
+    if (locked.refundedCents > 0 && locked.status !== "paused_pending_settlement") {
+      return {
+        orderId: locked.id,
+        status: locked.status,
+        refundableAdSpendCents: 0,
+        refundableCommissionCents: 0,
+        totalRefundCents: locked.refundedCents,
+        idempotentReplay: true,
+      };
+    }
+
+    if (locked.status !== "paused_pending_settlement") {
+      throw new Error("Order is not pending settlement");
+    }
+    if (input.finalSpentCents > locked.adSpendCents) {
+      throw new Error("final_spent_cents cannot exceed ad_spend_cents");
+    }
+
+    const refundableAdSpend = Math.max(0, locked.adSpendCents - input.finalSpentCents);
+    const commissionRefund =
+      input.commissionRule === "pro_rata" && locked.adSpendCents > 0
+        ? Math.floor((refundableAdSpend * locked.commissionCents) / locked.adSpendCents)
+        : 0;
+    const totalRefund = refundableAdSpend + commissionRefund;
+    const fullyRefunded =
+      totalRefund >= locked.adSpendCents + (input.commissionRule === "pro_rata" ? locked.commissionCents : 0);
+    const newStatus = fullyRefunded ? "refunded" : "partially_refunded";
+
+    await tx
+      .update(orders)
+      .set({
+        status: newStatus,
+        finalSpentCents: input.finalSpentCents,
+        refundedCents: totalRefund,
+      })
+      .where(eq(orders.id, input.orderId));
+
+    await tx.insert(auditLogs).values({
+      actorId: input.actorId,
+      actorRoleSnapshot: input.actorRole || "system",
+      targetType: "order",
+      targetId: input.orderId,
+      action: "order.settle",
+      metadataJson: {
+        final_spent_cents: input.finalSpentCents,
+        commission_rule: input.commissionRule,
+        refundable_ad_spend: refundableAdSpend,
+        commission_refund: commissionRefund,
+        total_refund: totalRefund,
+        new_status: newStatus,
+      },
+    });
+
+    return {
+      orderId: input.orderId,
+      status: newStatus,
+      refundableAdSpendCents: refundableAdSpend,
+      refundableCommissionCents: commissionRefund,
+      totalRefundCents: totalRefund,
+      idempotentReplay: false,
+    };
+  });
+}
