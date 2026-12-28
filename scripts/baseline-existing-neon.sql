@@ -58,6 +58,6 @@ $$;
 --> statement-breakpoint
 INSERT INTO "drizzle"."__drizzle_migrations" ("hash", "created_at")
 VALUES (
-  'f6d90763c022aec889dd647574d1cd6995a1407f5ead5e45938af2b993f4a2ca',
+  '3ceef910dbdcf33052321bd6dd3f7d49e224f82e8241e186b8f306e65a66e061',
   1798453175327
 );
