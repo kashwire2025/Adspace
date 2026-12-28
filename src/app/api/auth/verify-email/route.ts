@@ -1,7 +1,6 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
-import { getDb } from "@/lib/db/client";
 import { getWebhookDb } from "@/lib/db/transaction-client";
 import { emailVerificationTokens, users } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
@@ -9,38 +8,10 @@ import { errorResponse, jsonResponse } from "@/lib/api/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function readToken(request: Request): string | null {
-  const url = new URL(request.url);
-  const token = url.searchParams.get("token");
-  return token && token.length <= 512 ? token : null;
-}
-
-/**
- * Email security scanners commonly follow links automatically. GET therefore
- * validates a token without consuming it; the user must explicitly POST to
- * complete verification.
- */
-export async function GET(request: Request): Promise<Response> {
-  const token = readToken(request);
-  if (!token) return errorResponse("Invalid token", 400);
-
-  const now = new Date();
-  const [record] = await getDb()
-    .select({ id: emailVerificationTokens.id })
-    .from(emailVerificationTokens)
-    .where(and(
-      eq(emailVerificationTokens.tokenHash, hashToken(token)),
-      isNull(emailVerificationTokens.usedAt),
-      gt(emailVerificationTokens.expiresAt, now),
-    ))
-    .limit(1);
-
-  if (!record) return errorResponse("Invalid or expired token", 404);
-  return jsonResponse({ valid: true }, 200);
+// Verification is a state-changing action and is intentionally POST-only.
+// Automated scanners that prefetch email links cannot consume tokens.
+export async function GET(): Promise<Response> {
+  return errorResponse("Use the verification form to confirm this link", 405);
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -56,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse("Invalid token", 400);
   }
 
-  const tokenHash = hashToken(token);
+  const tokenHash = createHash("sha256").update(token).digest("hex");
   const now = new Date();
   const db = getWebhookDb();
 
@@ -69,7 +40,6 @@ export async function POST(request: Request): Promise<Response> {
 
     if (!record) return { status: "invalid" as const };
 
-    // Compare-and-set ensures only one request can consume an unexpired token.
     const [consumed] = await tx
       .update(emailVerificationTokens)
       .set({ usedAt: now })
