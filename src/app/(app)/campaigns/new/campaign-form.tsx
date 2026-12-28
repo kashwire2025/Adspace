@@ -80,9 +80,17 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const json = await res.json().catch(() => ({}));
+      const raw: unknown = await res.json().catch(() => ({}));
+      const json =
+        raw && typeof raw === "object"
+          ? (raw as {
+              issues?: Array<{ path?: unknown; message?: string }>;
+              error?: string;
+              id?: string;
+            })
+          : {};
       if (!res.ok) {
-        if (Array.isArray(json?.issues)) {
+        if (Array.isArray(json.issues)) {
           const errs: Record<string, string> = {};
           for (const issue of json.issues) {
             const key = Array.isArray(issue.path) ? issue.path.join(".") : String(issue.path);
@@ -90,7 +98,12 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
           }
           setFieldErrors(errs);
         }
-        setError(json?.error ?? "Order creation failed");
+        setError(json.error ?? "Order creation failed");
+        setSubmitting(false);
+        return;
+      }
+      if (typeof json.id !== "string") {
+        setError("The server did not return the created campaign ID.");
         setSubmitting(false);
         return;
       }
