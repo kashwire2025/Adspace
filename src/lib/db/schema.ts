@@ -12,6 +12,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -59,7 +60,7 @@ export const users = pgTable(
   },
   (table) => [
     check("users_token_version_check", sql`token_version >= 1`),
-    index("users_email_key").on(table.email).unique(),
+    uniqueIndex("users_email_key").on(table.email),
   ],
 );
 
@@ -81,7 +82,7 @@ export const staffAssignments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("uq_staff_assignment_user").on(table.userId).unique(),
+    uniqueIndex("uq_staff_assignment_user").on(table.userId),
   ],
 );
 
@@ -154,7 +155,7 @@ export const orders = pgTable(
     index("idx_orders_user_created").on(table.userId, table.createdAt.desc()),
     index("idx_orders_status_created").on(table.status, table.createdAt.desc()),
     index("idx_orders_platform_status").on(table.platformKey, table.status),
-    index("uq_orders_public_slug").on(table.publicSlug).where(sql`${table.publicSlug} IS NOT NULL`).unique(),
+    uniqueIndex("uq_orders_public_slug").on(table.publicSlug).where(sql`${table.publicSlug} IS NOT NULL`),
   ],
 );
 
@@ -174,7 +175,7 @@ export const payments = pgTable(
   },
   (table) => [
     check("payments_amount_paid_cents_check", sql`amount_paid_cents > 0`),
-    index("payments_gateway_ref_key").on(table.gatewayRef).unique(),
+    uniqueIndex("payments_gateway_ref_key").on(table.gatewayRef),
     index("idx_payments_order_id").on(table.orderId),
   ],
 );
@@ -211,7 +212,7 @@ export const emailVerificationTokens = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("email_verification_tokens_token_hash_key").on(table.tokenHash).unique(),
+    uniqueIndex("email_verification_tokens_token_hash_key").on(table.tokenHash),
     index("idx_email_verification_tokens_expires_at").on(table.expiresAt),
     index("idx_email_verification_tokens_user_id").on(table.userId),
   ],
@@ -232,7 +233,7 @@ export const campaignMetricsDaily = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("uq_order_metric_date").on(table.orderId, table.metricDate).unique(),
+    uniqueIndex("uq_order_metric_date").on(table.orderId, table.metricDate),
     index("idx_campaign_metrics_daily_date").on(table.metricDate.desc()),
   ],
 );
@@ -249,7 +250,7 @@ export const emailEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("email_events_event_key_key").on(table.eventKey).unique(),
+    uniqueIndex("email_events_event_key_key").on(table.eventKey),
     index("idx_email_events_created_at").on(table.createdAt.desc()),
   ],
 );
