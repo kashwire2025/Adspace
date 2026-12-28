@@ -7,7 +7,7 @@ Stage 1 includes the database schema, SQL migrations, bootstrap seed,
 auth/session helpers, PWA manifest/service worker, app shell, and protected
 login/dashboard/orders routes with loading skeletons. Stage 2 adds authenticated
 order creation with server-side pricing, paginated order reads with ownership
-checks, order duplication into a draft, and an HMAC-verified payment webhook
+checks, order duplication into a draft, and an HMAC-SHA-512-verified payment webhook
 that atomically records a payment and moves an order to `paid`.
 
 ## Quick start
@@ -248,9 +248,9 @@ owner/admin, or is assigned staff with the `launch_campaigns` task. Returns
 ### `POST /api/webhooks/payments`
 
 This endpoint verifies the raw request body, never parsed JSON or frontend query
-parameters. It looks for an HMAC-SHA-256 signature in `x-payment-signature`
+parameters. It looks for an HMAC-SHA-512 signature in `x-payment-signature`
 (fallbacks: `x-webhook-signature`, `x-adspace-signature`, `signature`), accepting
-an optional `sha256=`/`v1=` prefix and hex or base64 encoding, and compares it
+an optional `sha512=`/`v1=` prefix and hex or base64 encoding, and compares it
 with `PAYMENT_WEBHOOK_SECRET` using `crypto.timingSafeEqual`. A missing or
 invalid signature returns `401`.
 
@@ -330,8 +330,7 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 - `requireUserApi()` is used by the Stage 2 route handlers to return `401` JSON.
 
 Server Actions are same-origin via Next's built-in checks; `SameSite=Lax` adds
-defense in depth. Rate limiting, email verification, and password reset remain
-out of scope.
+defense in depth. Login rate limiting and password reset remain outstanding. Email verification is implemented, but its token-consumption flow is being hardened.
 
 ## PWA and performance shell
 
