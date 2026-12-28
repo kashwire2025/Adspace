@@ -29,9 +29,19 @@ test("session token rejects extra segments and invalid signatures", async () => 
 
 test("session token rejects excessive lifetime and invalid claims", async () => {
   const now = Math.floor(Date.now() / 1000);
-  const invalid = await signSession(
+  const invalidVersion = await signSession(
     { sub: userId, tv: -1, iat: now, exp: now + SESSION_MAX_AGE_SECONDS },
     secret,
   );
-  assert.equal(await verifySessionToken(invalid, secret), null);
+  const excessiveLifetime = await signSession(
+    { sub: userId, tv: 1, iat: now, exp: now + SESSION_MAX_AGE_SECONDS + 1 },
+    secret,
+  );
+  const futureIssued = await signSession(
+    { sub: userId, tv: 1, iat: now + 120, exp: now + 120 + SESSION_MAX_AGE_SECONDS },
+    secret,
+  );
+  assert.equal(await verifySessionToken(invalidVersion, secret), null);
+  assert.equal(await verifySessionToken(excessiveLifetime, secret), null);
+  assert.equal(await verifySessionToken(futureIssued, secret), null);
 });
