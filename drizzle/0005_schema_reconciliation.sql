@@ -187,6 +187,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_commission_cents_check' AND conrelid = 'public.orders'::regclass) THEN
     ALTER TABLE public.orders ADD CONSTRAINT orders_commission_cents_check CHECK (commission_cents >= 0);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_gateway_fee_cents_check' AND conrelid = 'public.orders'::regclass) THEN
+    ALTER TABLE public.orders ADD CONSTRAINT orders_gateway_fee_cents_check CHECK (gateway_fee_cents >= 0);
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_fx_buffer_cents_check' AND conrelid = 'public.orders'::regclass) THEN
     ALTER TABLE public.orders ADD CONSTRAINT orders_fx_buffer_cents_check CHECK (fx_buffer_cents >= 0);
   END IF;
