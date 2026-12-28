@@ -94,7 +94,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
           const errs: Record<string, string> = {};
           for (const issue of json.issues) {
             const key = Array.isArray(issue.path) ? issue.path.join(".") : String(issue.path);
-            if (key && !errs[key]) errs[key] = issue.message;
+            if (key && !errs[key]) errs[key] = issue.message ?? "Invalid value";
           }
           setFieldErrors(errs);
         }
