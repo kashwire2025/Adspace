@@ -84,6 +84,7 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ├── postcss.config.mjs
 ├── tsconfig.json
 ├── scripts/
+│   ├── baseline-existing-neon.sql
 │   ├── generate-icons.mjs
 │   └── seed.ts
 ├── public/
@@ -164,7 +165,7 @@ PostgreSQL enums: `user_role` (`owner`, `admin`, `staff`, `user`),
 `user_status` (`active`, `suspended`, `deleted`), `order_status` (`draft`,
 `pending_payment`, `paid`, `in_review`, `live`, `rejected`,
 `paused_pending_settlement`, `refunded`, `partially_refunded`), and
-`allowed_task` (`review_orders`, `launch_campaigns`, `settle_refunds`).
+Staff task grants are a validated TypeScript string union stored in JSONB, not a PostgreSQL enum.
 
 | Table | Notes |
 | --- | --- |
@@ -324,11 +325,10 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
   - `0004_system_audit_role.sql` — makes audit actor-role snapshots nullable text so system events are representable.
   - `0005_schema_reconciliation.sql` — reconciles the full nine-table schema, production column defaults/nullability/types, foreign-key names, checks and indexes. It is idempotent for the observed production catalog and was tested on a temporary Neon clone.
-- The Drizzle journal registers five SQL migrations (`0000`–`0004`). The
-  metadata snapshots still stop at `0001`; the schema was recently reconciled
-  to the live catalog, but the snapshot chain and a fresh-database baseline
-  still need to be regenerated and tested. Do not run `npm run db:generate`
-  or `npm run db:migrate` against production until that work is complete.
+- The Drizzle journal registers six SQL migrations (`0000`–`0005`) and the
+  snapshot chain is complete through `0005`. CI runs `drizzle-kit generate`
+  against the checked-in schema and fails if it detects an uncommitted schema
+  change.
 - **Existing Neon baseline:** production has nine public tables and no
   `drizzle.__drizzle_migrations` ledger. The guarded
   `scripts/baseline-existing-neon.sql` script records the existing schema as
@@ -370,7 +370,12 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 - `requireUserApi()` is used by the Stage 2 route handlers to return `401` JSON.
 
 Server Actions are same-origin via Next's built-in checks; `SameSite=Lax` adds
-defense in depth. Login rate limiting and password reset remain outstanding. The email-verification token-consumption endpoint uses an atomic one-time update; the token-issuance and registration flow still needs implementation and review.
+defense in depth. Login attempts are throttled by Cloudflare bindings before the
+user lookup, and unknown-account attempts run the same scrypt work path using a
+dummy hash. Cloudflare's native limiter is approximate and per-location, so a
+strict global limiter and password reset remain outstanding. The email-verification
+token-consumption endpoint uses an atomic one-time update; token issuance and
+registration still need implementation and review.
 
 ## PWA and performance shell
 
@@ -406,9 +411,10 @@ npm run typecheck   # 0 errors
 npm run build       # success; /, /login static; /dashboard, /orders dynamic
 ```
 
-- Both migration files were applied to an embedded PostgreSQL instance (0000 created
-  the six tables; 0001 added `draft` to `order_status`). They have not been applied
-  to a Neon instance because no credentials were provided.
+- GitHub Actions passed Wrangler binding validation, Drizzle snapshot validation,
+  TypeScript type-checking, unit tests and the production build on the latest
+  verified repair commit. The CI snapshot check detects schema changes not yet
+  captured by a migration.
 - Stage 2 route typecheck/build passes with the new pricing, schema, access, webhook,
   and route modules.
 - Focused pricing API verification against a local PostgreSQL instance: 208
@@ -426,12 +432,17 @@ npm run build       # success; /, /login static; /dashboard, /orders dynamic
 - Seed validation was tested (missing/short password fails clearly); the DB write
   path reached the insert and failed only against the intentionally unavailable
   local PostgreSQL endpoint.
-- End-to-end order/webhook flows against Neon were not run because no credentials
-  were available; the webhook path is covered by the atomic transaction and unique
-  `gateway_ref` design and should be smoke-tested against a staging Neon database.
+- The migration baseline script and migrations `0001`–`0005` were exercised on
+  temporary Neon branches cloned from production. The baseline inserted only a
+  migration-ledger row; the migration sequence retained all nine public tables,
+  added the missing `draft` enum value, converted the audit actor role to nullable
+  text, and reconciled the remaining catalog. Production was not modified.
 
 ## Not implemented yet
 
 Checkout UI, payment-gateway charge/capture API calls, staff assignment management
-screens and complete audit coverage for all routes, login rate limiting, email-verification token issuance/registration, and password reset are still outstanding. The order, pricing, access, webhook, and
-draft-migration pieces above are implemented.
+screens, complete audit coverage for all routes, strict global login rate limiting,
+email-verification token issuance/registration, and password reset are still
+outstanding. The payment webhook signature algorithm/header also needs confirmation
+against the actual gateway's official contract before production payment traffic is
+enabled.
