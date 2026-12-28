@@ -147,6 +147,7 @@ export const orders = pgTable(
   (table) => [
     check("orders_ad_spend_cents_check", sql`ad_spend_cents > 0`),
     check("orders_commission_cents_check", sql`commission_cents >= 0`),
+    check("orders_gateway_fee_cents_check", sql`gateway_fee_cents >= 0`),
     check("orders_fx_buffer_cents_check", sql`fx_buffer_cents >= 0`),
     check("orders_total_charged_cents_check", sql`total_charged_cents > 0`),
     check("orders_final_spent_cents_check", sql`final_spent_cents IS NULL OR final_spent_cents >= 0`),
