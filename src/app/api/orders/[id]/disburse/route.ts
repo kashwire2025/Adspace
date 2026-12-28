@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       }
       if (
         (order.status !== "refunded" && order.status !== "partially_refunded") ||
-        order.refundedCents <= 0
+        (order.refundedCents ?? 0) <= 0
       ) {
         return { status: "not_settled" as const };
       }
