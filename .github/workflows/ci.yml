@@ -26,6 +26,27 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json" || true
+          node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const vulnerabilities = Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => ({
+            name,
+            severity: item.severity,
+            direct: item.isDirect,
+            range: item.range,
+            fixAvailable: item.fixAvailable,
+            advisories: (item.via ?? []).map((via) =>
+              typeof via === "string" ? via : { title: via.title, url: via.url, range: via.range }
+            ),
+          }));
+          console.log(JSON.stringify({
+            summary: report.metadata?.vulnerabilities ?? report.error ?? null,
+            vulnerabilities,
+          }, null, 2));
+          NODE
       - name: Validate Wrangler bindings
         run: npx wrangler types --env-interface CloudflareEnv
       - name: Validate Drizzle snapshot chain
