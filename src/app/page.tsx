@@ -25,24 +25,6 @@ const features = [
   },
 ];
 
-const steps = [
-  {
-    number: "01",
-    title: "Client submits a campaign order",
-    copy: "Destination, targeting, creative, spend, currency, and terms are captured in a structured order.",
-  },
-  {
-    number: "02",
-    title: "Payment provider confirms payment",
-    copy: "The payment workflow is designed to verify signed gateway notifications before an order advances. A live payment provider still needs to be connected.",
-  },
-  {
-    number: "03",
-    title: "Staff review and manage the order",
-    copy: "Assigned staff can act only within their task permissions. Publishing campaigns to external ad platforms and processing live settlements require those services to be connected.",
-  },
-];
-
 export default function HomePage() {
   return (
     <PublicShell>
@@ -72,7 +54,7 @@ export default function HomePage() {
                 href="#features"
                 className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                See how it works
+                Explore features
               </a>
             </div>
           </div>
@@ -104,37 +86,6 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section id="how" className="bg-mist-50">
-        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
-              Workflow
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
-              Three steps from quote to operations.
-            </h2>
-          </div>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-3">
-            {steps.map((step) => (
-              <li
-                key={step.number}
-                className="rounded-2xl border border-navy-100 bg-white p-6"
-              >
-                <span className="text-sm font-semibold text-navy-700/50">
-                  {step.number}
-                </span>
-                <h3 className="mt-3 text-base font-semibold text-navy-950">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-navy-700/70">
-                  {step.copy}
-                </p>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
