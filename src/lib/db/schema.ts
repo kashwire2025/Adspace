@@ -32,16 +32,14 @@ export const orderStatusEnum = pgEnum("order_status", [
   "partially_refunded",
 ]);
 
-export const allowedTaskEnum = pgEnum("allowed_task", [
-  "review_orders",
-  "launch_campaigns",
-  "settle_refunds",
-]);
+export type AllowedTask =
+  | "review_orders"
+  | "launch_campaigns"
+  | "settle_refunds";
 
 export type UserRole = (typeof userRoleEnum.enumValues)[number];
 export type UserStatus = (typeof userStatusEnum.enumValues)[number];
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
-export type AllowedTask = (typeof allowedTaskEnum.enumValues)[number];
 
 export const users = pgTable(
   "users",
