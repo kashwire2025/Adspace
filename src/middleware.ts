@@ -5,7 +5,7 @@ import {
   verifySessionToken,
 } from "@/lib/auth/session-token";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/orders", "/campaigns"];
+const PROTECTED_PREFIXES = ["/dashboard", "/orders", "/campaigns", "/admin"];
 
 function redirectToLogin(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone();
@@ -45,5 +45,5 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/orders/:path*", "/campaigns/:path*"],
+  matcher: ["/dashboard/:path*", "/orders/:path*", "/campaigns/:path*", "/admin/:path*"],
 };

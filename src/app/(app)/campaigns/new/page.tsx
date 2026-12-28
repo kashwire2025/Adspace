@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { eq } from "drizzle-orm";
 
 import { requireUser } from "@/lib/auth/session";
@@ -5,19 +6,26 @@ import { getDb } from "@/lib/db/client";
 import { platformConfigs } from "@/lib/db/schema";
 import { CampaignForm } from "./campaign-form";
 
+const getActivePlatforms = unstable_cache(
+  async () => {
+    const db = getDb();
+    return db
+      .select({
+        platformKey: platformConfigs.platformKey,
+        displayName: platformConfigs.displayName,
+      })
+      .from(platformConfigs)
+      .where(eq(platformConfigs.isActive, true));
+  },
+  ["active-platforms"],
+  { tags: ["platforms"], revalidate: 60 },
+);
+
 export const dynamic = "force-dynamic";
 
 export default async function NewCampaignPage() {
   await requireUser();
-  const db = getDb();
-  const platforms = await db
-    .select({
-      platformKey: platformConfigs.platformKey,
-      displayName: platformConfigs.displayName,
-    })
-    .from(platformConfigs)
-    .where(eq(platformConfigs.isActive, true));
-
+  const platforms = await getActivePlatforms();
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>

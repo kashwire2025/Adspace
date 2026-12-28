@@ -8,6 +8,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "My orders" },
   { href: "/campaigns/new", label: "New campaign" },
+  { href: "/admin", label: "Admin" },
 ];
 
 const roleLabels: Record<AuthUser["role"], string> = {
