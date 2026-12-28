@@ -2,11 +2,13 @@
 
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
 import { createSession } from "@/lib/auth/session";
 import { verifyPassword } from "@/lib/auth/password";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
+import { isLoginAttemptAllowed } from "@/lib/security/login-rate-limit";
 
 type LoginState = { error: string } | null;
 
@@ -42,6 +44,16 @@ export async function login(
 
   if (email.length > 254 || password.length > 1024) {
     return { error: "Invalid email or password." };
+  }
+
+  const requestHeaders = await headers();
+  const clientIp =
+    requestHeaders.get("cf-connecting-ip") ??
+    requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+
+  if (!(await isLoginAttemptAllowed(email, clientIp))) {
+    return { error: "Too many sign-in attempts. Please try again later." };
   }
 
   const [user] = await getDb()
