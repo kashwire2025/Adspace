@@ -116,7 +116,8 @@ export const orders = pgTable(
     destinationUrl: text("destination_url").notNull(),
     targetingJson: jsonb("targeting_json")
       .$type<Record<string, unknown>>()
-      .notNull(),
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     creativeUrl: text("creative_url"),
     adSpendCents: integer("ad_spend_cents").notNull(),
     commissionCents: integer("commission_cents").notNull(),
