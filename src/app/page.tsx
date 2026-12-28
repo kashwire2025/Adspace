@@ -1,60 +1,82 @@
 import type { Metadata } from "next";
-
 import Link from "next/link";
+import { asc } from "drizzle-orm";
 
 import { PublicShell } from "@/components/public-shell";
+import { PricingCalculator, PricingTiers } from "@/components/pricing-calculator";
+import { getDb } from "@/lib/db/client";
+import { platformConfigs } from "@/lib/db/schema";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Pay-per-campaign advertising",
   description:
-    "Adspace helps advertisers, staff, and finance teams organize campaign orders, staff workflows, and order-level financial records.",
+    "Plan advertising campaigns across leading platforms with clear budgets, transparent fees, and one place to manage campaign orders.",
 };
 
 const features = [
   {
-    title: "Campaign quotes with clear pricing",
-    copy: "Ad spend, platform fees, gateway fees, and FX fees are designed to appear as separate line items before checkout, so costs are clear before payment.",
+    title: "Clear campaign budgets",
+    copy: "See your advertising budget and applicable fees before placing a campaign order.",
   },
   {
-    title: "Staff permissions that follow the job",
-    copy: "Assignments scope staff actions for order review, campaign operations, and refund administration, with a locked-by-default safety net.",
+    title: "Campaigns in one place",
+    copy: "Organize campaign details, destinations, creative assets, and targeting information in one account.",
   },
   {
-    title: "Order-level financial records",
-    copy: "Keep campaign spend, payment status, and refund records connected to each order. Live gateway reconciliation and refund transfers require provider integration.",
+    title: "Order-level records",
+    copy: "Keep campaign spend, payment status, and order updates connected in one place.",
   },
 ];
 
-export default function HomePage() {
+type Platform = { platformKey: string; displayName: string; isActive: boolean };
+
+async function getPlatforms(): Promise<Platform[]> {
+  try {
+    return await getDb()
+      .select({
+        platformKey: platformConfigs.platformKey,
+        displayName: platformConfigs.displayName,
+        isActive: platformConfigs.isActive,
+      })
+      .from(platformConfigs)
+      .orderBy(asc(platformConfigs.displayName));
+  } catch (error) {
+    console.error("Homepage platform configuration unavailable", error);
+    return [];
+  }
+}
+
+export default async function HomePage() {
+  const platforms = await getPlatforms();
   return (
     <PublicShell>
       <section className="bg-navy-950 text-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="max-w-3xl">
             <p className="inline-flex items-center rounded-full border border-white/20 px-3 py-1 text-xs font-medium uppercase tracking-wider text-white/70">
-              Pay-per-campaign, minus the chaos
+              Pay-per-campaign advertising
             </p>
             <h1 className="mt-6 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               Every campaign starts with a clear budget.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-              Adspace brings advertisers, staff, and finance into one place to
-              organize campaign orders, manage assigned work, and keep
-              order-level financial records together. Payment and advertising
-              platform connections can be enabled as providers are configured.
+              Plan your advertising campaigns, choose from supported platforms,
+              and see a clear breakdown of costs before you place an order.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/login"
+                href="/register"
                 className="inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-navy-950 transition hover:bg-navy-50"
               >
-                Sign in
+                Create Account
               </Link>
               <a
-                href="#features"
+                href="#platforms"
                 className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                Explore features
+                Explore platforms
               </a>
             </div>
           </div>
@@ -62,51 +84,108 @@ export default function HomePage() {
       </section>
 
       <section id="features" className="bg-white">
-        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
-              Why Adspace
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Why Adspace</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
               Control is the product.
             </h2>
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => (
-              <div
-                key={feature.title}
-                className="rounded-2xl border border-navy-100 bg-mist-50/70 p-6"
-              >
-                <h3 className="text-base font-semibold text-navy-950">
-                  {feature.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-navy-700/70">
-                  {feature.copy}
-                </p>
+              <div key={feature.title} className="rounded-2xl border border-navy-100 bg-mist-50/70 p-6">
+                <h3 className="text-base font-semibold text-navy-950">{feature.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-navy-700/70">{feature.copy}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="bg-white">
+      <section id="platforms" className="bg-mist-50/60">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Advertising platforms</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
+              Choose where your campaign belongs.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-navy-700/70">
+              Platform availability is managed in Adspace and updates from the platform configuration.
+            </p>
+          </div>
+          {platforms.length ? (
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {platforms.map((platform) => (
+                <div key={platform.platformKey} className="flex items-center justify-between gap-3 rounded-xl border border-navy-100 bg-white p-4">
+                  <span className="text-sm font-semibold text-navy-950">{platform.displayName}</span>
+                  <span className={platform.isActive
+                    ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800"
+                    : "shrink-0 rounded-full bg-mist-100 px-2.5 py-1 text-xs font-medium text-navy-700/70"}>
+                    {platform.isActive ? "Available" : "Coming soon"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-8 rounded-xl border border-navy-100 bg-white p-5 text-sm text-navy-700/70">
+              Platform availability is temporarily unavailable. Please check back shortly.
+            </p>
+          )}
+          <p className="mt-5 text-xs leading-relaxed text-navy-700/60">
+            “Available” means the platform is enabled for campaign orders in Adspace. External advertising account authorization and campaign publishing are subject to provider integration.
+          </p>
+        </div>
+      </section>
+
+      <section id="pricing" className="bg-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Transparent pricing</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
+              Know the fees before you commit.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-navy-700/70">
+              These are the existing Adspace pricing tiers and fee rules used when campaign orders are calculated.
+            </p>
+          </div>
+          <div className="mt-8">
+            <PricingTiers />
+          </div>
+          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1.15fr]">
+            <div className="rounded-2xl border border-navy-100 bg-mist-50/70 p-6">
+              <h3 className="text-base font-semibold text-navy-950">Additional fees</h3>
+              <ul className="mt-4 space-y-3 text-sm text-navy-700/80">
+                <li className="flex justify-between gap-3"><span>Payment gateway</span><strong className="text-navy-950">2.5% + $1</strong></li>
+                <li className="flex justify-between gap-3"><span>Foreign exchange</span><strong className="text-navy-950">1%</strong></li>
+              </ul>
+              <p className="mt-4 text-xs leading-relaxed text-navy-700/60">
+                The gateway percentage is grossed up in the calculation so the gateway charge is covered. Fees are rounded up to the next cent.
+              </p>
+            </div>
+            <PricingCalculator />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
           <div className="flex flex-col gap-6 rounded-2xl bg-navy-950 p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Ready to organize your campaigns with clarity?
+                Ready to organize your next campaign?
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/70">
-                Sign in to access your dashboard, campaign orders, and assigned
-                work.
+                Create your account to get started with Adspace.
               </p>
             </div>
-            <Link
-              href="/login"
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-navy-950 transition hover:bg-navy-50"
-            >
-              Go to dashboard
-            </Link>
+            <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+              <Link href="/register" className="inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-navy-950 transition hover:bg-navy-50">
+                Create Account
+              </Link>
+              <Link href="/login" className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                Sign in
+              </Link>
+            </div>
           </div>
         </div>
       </section>
