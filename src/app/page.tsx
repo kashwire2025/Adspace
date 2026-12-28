@@ -7,21 +7,21 @@ import { PublicShell } from "@/components/public-shell";
 export const metadata: Metadata = {
   title: "Pay-per-campaign advertising",
   description:
-    "Adspace gives advertisers, staff, and finance teams one controlled workflow for campaigns, orders, and settlements.",
+    "Adspace helps advertisers, staff, and finance teams organize campaign orders, staff workflows, and order-level financial records.",
 };
 
 const features = [
   {
-    title: "Campaign orders with a fixed price",
-    copy: "Ad spend, tiered platform fees, gateway fees, and FX fees are explicit before payment, so there are no surprise line items.",
+    title: "Campaign quotes with clear pricing",
+    copy: "Ad spend, platform fees, gateway fees, and FX fees are designed to appear as separate line items before checkout, so costs are clear before payment.",
   },
   {
     title: "Staff permissions that follow the job",
-    copy: "Assignments scope staff to review orders, launch campaigns, or settle refunds, with a locked-by-default safety net.",
+    copy: "Assignments scope staff actions for order review, campaign operations, and refund administration, with a locked-by-default safety net.",
   },
   {
-    title: "Settlement without spreadsheet drift",
-    copy: "Final spend, refunds, and gateway reconciliation stay attached to the order and its payment record.",
+    title: "Order-level financial records",
+    copy: "Keep campaign spend, payment status, and refund records connected to each order. Live gateway reconciliation and refund transfers require provider integration.",
   },
 ];
 
@@ -29,17 +29,17 @@ const steps = [
   {
     number: "01",
     title: "Client submits a campaign order",
-    copy: "Destination, targeting, creative, spend, currency, and terms are captured in one structured order.",
+    copy: "Destination, targeting, creative, spend, currency, and terms are captured in a structured order.",
   },
   {
     number: "02",
-    title: "Payment is verified",
-    copy: "The gateway webhook is verified before the order moves into review or live execution.",
+    title: "Payment provider confirms payment",
+    copy: "The payment workflow is designed to verify signed gateway notifications before an order advances. A live payment provider still needs to be connected.",
   },
   {
     number: "03",
-    title: "Staff execute and settle",
-    copy: "Assigned staff act only within their task scope, and final spend plus refunds are reconciled.",
+    title: "Staff review and manage the order",
+    copy: "Assigned staff can act only within their task permissions. Publishing campaigns to external ad platforms and processing live settlements require those services to be connected.",
   },
 ];
 
@@ -56,9 +56,10 @@ export default function HomePage() {
               Every campaign starts with a clear budget.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-              Adspace connects advertisers, staff, and finance in one workflow:
-              quoted orders, verified payments, scoped staff actions, and
-              settlement records that reconcile.
+              Adspace brings advertisers, staff, and finance into one place to
+              organize campaign orders, manage assigned work, and keep
+              order-level financial records together. Payment and advertising
+              platform connections can be enabled as providers are configured.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -113,7 +114,7 @@ export default function HomePage() {
               Workflow
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
-              Three steps from quote to settlement.
+              Three steps from quote to operations.
             </h2>
           </div>
           <ol className="mt-10 grid gap-4 sm:grid-cols-3">
@@ -142,10 +143,11 @@ export default function HomePage() {
           <div className="flex flex-col gap-6 rounded-2xl bg-navy-950 p-8 text-white sm:p-12 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Ready to run a campaign with clean books?
+                Ready to organize your campaigns with clarity?
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/70">
-                Sign in to access your dashboard, orders, and assigned work.
+                Sign in to access your dashboard, campaign orders, and assigned
+                work.
               </p>
             </div>
             <Link
