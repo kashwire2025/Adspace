@@ -4,6 +4,7 @@ import {
   boolean,
   char,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -45,7 +46,7 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    email: text("email").notNull().unique(),
+    email: text("email").notNull(),
     name: text("name").notNull(),
     role: userRoleEnum("role").notNull().default("user"),
     status: userStatusEnum("status").notNull().default("active"),
@@ -58,6 +59,7 @@ export const users = pgTable(
   },
   (table) => [
     check("users_token_version_check", sql`token_version >= 1`),
+    index("users_email_key").on(table.email).unique(),
   ],
 );
 
@@ -162,7 +164,7 @@ export const payments = pgTable(
     orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "restrict" }),
-    gatewayRef: text("gateway_ref").notNull().unique(),
+    gatewayRef: text("gateway_ref").notNull(),
     amountPaidCents: integer("amount_paid_cents").notNull(),
     currency: char("currency", { length: 3 }).notNull(),
     rawStatus: text("raw_status").notNull(),
@@ -171,6 +173,7 @@ export const payments = pgTable(
   },
   (table) => [
     check("payments_amount_paid_cents_check", sql`amount_paid_cents > 0`),
+    index("payments_gateway_ref_key").on(table.gatewayRef).unique(),
     index("idx_payments_order_id").on(table.orderId),
   ],
 );
@@ -201,12 +204,13 @@ export const emailVerificationTokens = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull().unique(),
+    tokenHash: text("token_hash").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("email_verification_tokens_token_hash_key").on(table.tokenHash).unique(),
     index("idx_email_verification_tokens_expires_at").on(table.expiresAt),
     index("idx_email_verification_tokens_user_id").on(table.userId),
   ],
@@ -217,7 +221,7 @@ export const campaignMetricsDaily = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
-    metricDate: timestamp("metric_date", { mode: "date" }).notNull(),
+    metricDate: date("metric_date", { mode: "date" }).notNull(),
     impressions: bigint("impressions", { mode: "number" }).notNull().default(0),
     reach: bigint("reach", { mode: "number" }).notNull().default(0),
     clicks: bigint("clicks", { mode: "number" }).notNull().default(0),
@@ -236,7 +240,7 @@ export const emailEvents = pgTable(
   "email_events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    eventKey: text("event_key").notNull().unique(),
+    eventKey: text("event_key").notNull(),
     eventType: text("event_type").notNull(),
     recipientEmail: text("recipient_email").notNull(),
     status: text("status").notNull().default("sent"),
@@ -244,6 +248,7 @@ export const emailEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("email_events_event_key_key").on(table.eventKey).unique(),
     index("idx_email_events_created_at").on(table.createdAt.desc()),
   ],
 );
