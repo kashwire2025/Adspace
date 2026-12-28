@@ -33,13 +33,14 @@ export async function settleOrderRefund(input: {
     if (!locked) throw new Error("Order not found");
 
     // Idempotent replay: already settled.
-    if (locked.refundedCents > 0 && locked.status !== "paused_pending_settlement") {
+    const alreadyRefundedCents = locked.refundedCents ?? 0;
+    if (alreadyRefundedCents > 0 && locked.status !== "paused_pending_settlement") {
       return {
         orderId: locked.id,
         status: locked.status,
         refundableAdSpendCents: 0,
         refundableCommissionCents: 0,
-        totalRefundCents: locked.refundedCents,
+        totalRefundCents: alreadyRefundedCents,
         idempotentReplay: true,
       };
     }
