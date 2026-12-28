@@ -8,6 +8,7 @@ import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
+import { ShareToggle } from "./share-toggle";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,9 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
       </div>
 
       <CampaignActions orderId={order.id} status={order.status} />
+      {user.role === "owner" ? (
+        <ShareToggle orderId={order.id} initialEnabled={order.isPublicShareEnabled} initialSlug={order.publicSlug} />
+      ) : null}
     </div>
   );
 }
