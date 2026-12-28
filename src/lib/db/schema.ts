@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
+  char,
   check,
   index,
   integer,
@@ -51,9 +53,12 @@ export const users = pgTable(
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     passwordHash: text("password_hash").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (table) => [index("users_created_at_idx").on(table.createdAt)],
+  (table) => [
+    check("users_token_version_check", sql`token_version >= 1`),
+  ],
 );
 
 export const staffAssignments = pgTable(
@@ -74,8 +79,7 @@ export const staffAssignments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("staff_assignments_user_id_idx").on(table.userId),
-    index("staff_assignments_assigned_by_owner_id_idx").on(table.assignedByOwnerId),
+    index("uq_staff_assignment_user").on(table.userId).unique(),
   ],
 );
 
@@ -86,8 +90,7 @@ export const platformConfigs = pgTable(
     displayName: text("display_name").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     updatedBy: uuid("updated_by")
-      .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+      .references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
@@ -112,20 +115,25 @@ export const orders = pgTable(
     targetingJson: jsonb("targeting_json")
       .$type<Record<string, unknown>>()
       .notNull(),
-    creativeUrl: text("creative_url").notNull(),
+    creativeUrl: text("creative_url"),
     adSpendCents: integer("ad_spend_cents").notNull(),
     commissionCents: integer("commission_cents").notNull(),
     gatewayFeeCents: integer("gateway_fee_cents").notNull(),
-    fxBufferCents: integer("fx_buffer_cents").notNull(),
+    fxBufferCents: integer("fx_buffer_cents").notNull().default(0),
     totalChargedCents: integer("total_charged_cents").notNull(),
-    currency: text("currency").notNull().default("USD"),
+    currency: char("currency", { length: 3 }).notNull(),
     termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }).notNull(),
     status: orderStatusEnum("status").notNull().default("pending_payment"),
     finalSpentCents: integer("final_spent_cents"),
-    refundedCents: integer("refunded_cents").notNull().default(0),
+    refundedCents: integer("refunded_cents"),
     isPublicShareEnabled: boolean("is_public_share_enabled").notNull().default(false),
+    publicSlug: text("public_slug"),
+    publicShareUpdatedAt: timestamp("public_share_updated_at", { withTimezone: true }),
     refundDisbursedAt: timestamp("refund_disbursed_at", { withTimezone: true }),
     gatewayRefundRef: text("gateway_refund_ref"),
+    rejectionReason: text("rejection_reason"),
+    rejectedPlatform: text("rejected_platform"),
+    rejectedAt: timestamp("rejected_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -133,20 +141,17 @@ export const orders = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    check(
-      "orders_non_negative_amounts_check",
-      sql`ad_spend_cents >= 0
-        AND commission_cents >= 0
-        AND gateway_fee_cents >= 0
-        AND fx_buffer_cents >= 0
-        AND total_charged_cents >= 0
-        AND refunded_cents >= 0`,
-    ),
-    index("orders_user_id_idx").on(table.userId),
-    index("orders_status_idx").on(table.status),
-    index("orders_platform_key_idx").on(table.platformKey),
-    index("orders_assigned_staff_id_idx").on(table.assignedStaffId),
-    index("orders_created_at_idx").on(table.createdAt),
+    check("orders_ad_spend_cents_check", sql`ad_spend_cents > 0`),
+    check("orders_commission_cents_check", sql`commission_cents >= 0`),
+    check("orders_fx_buffer_cents_check", sql`fx_buffer_cents >= 0`),
+    check("orders_total_charged_cents_check", sql`total_charged_cents > 0`),
+    check("orders_final_spent_cents_check", sql`final_spent_cents IS NULL OR final_spent_cents >= 0`),
+    check("orders_refunded_cents_check", sql`refunded_cents IS NULL OR refunded_cents >= 0`),
+    check("chk_total_matches_parts", sql`total_charged_cents = ad_spend_cents + commission_cents + gateway_fee_cents + fx_buffer_cents`),
+    index("idx_orders_user_created").on(table.userId, table.createdAt.desc()),
+    index("idx_orders_status_created").on(table.status, table.createdAt.desc()),
+    index("idx_orders_platform_status").on(table.platformKey, table.status),
+    index("uq_orders_public_slug").on(table.publicSlug).where(sql`${table.publicSlug} IS NOT NULL`).unique(),
   ],
 );
 
@@ -159,14 +164,14 @@ export const payments = pgTable(
       .references(() => orders.id, { onDelete: "restrict" }),
     gatewayRef: text("gateway_ref").notNull().unique(),
     amountPaidCents: integer("amount_paid_cents").notNull(),
-    currency: text("currency").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
     rawStatus: text("raw_status").notNull(),
-    webhookVerifiedAt: timestamp("webhook_verified_at", { withTimezone: true }),
+    webhookVerifiedAt: timestamp("webhook_verified_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check("payments_non_negative_amount_check", sql`amount_paid_cents >= 0`),
-    index("payments_order_id_idx").on(table.orderId),
+    check("payments_amount_paid_cents_check", sql`amount_paid_cents > 0`),
+    index("idx_payments_order_id").on(table.orderId),
   ],
 );
 
@@ -187,9 +192,7 @@ export const auditLogs = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("audit_logs_actor_id_idx").on(table.actorId),
-    index("audit_logs_target_idx").on(table.targetType, table.targetId),
-    index("audit_logs_created_at_idx").on(table.createdAt),
+    index("idx_audit_logs_created").on(table.createdAt.desc()),
   ],
 );
 
@@ -203,6 +206,46 @@ export const emailVerificationTokens = pgTable(
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
+  (table) => [
+    index("idx_email_verification_tokens_expires_at").on(table.expiresAt),
+    index("idx_email_verification_tokens_user_id").on(table.userId),
+  ],
+);
+
+export const campaignMetricsDaily = pgTable(
+  "campaign_metrics_daily",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    metricDate: timestamp("metric_date", { mode: "date" }).notNull(),
+    impressions: bigint("impressions", { mode: "number" }).notNull().default(0),
+    reach: bigint("reach", { mode: "number" }).notNull().default(0),
+    clicks: bigint("clicks", { mode: "number" }).notNull().default(0),
+    countryBreakdown: jsonb("country_breakdown").notNull().default(sql`'{}'::jsonb`),
+    regionBreakdown: jsonb("region_breakdown").notNull().default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("uq_order_metric_date").on(table.orderId, table.metricDate).unique(),
+    index("idx_campaign_metrics_daily_date").on(table.metricDate.desc()),
+  ],
+);
+
+export const emailEvents = pgTable(
+  "email_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventKey: text("event_key").notNull().unique(),
+    eventType: text("event_type").notNull(),
+    recipientEmail: text("recipient_email").notNull(),
+    status: text("status").notNull().default("sent"),
+    providerMessageId: text("provider_message_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_email_events_created_at").on(table.createdAt.desc()),
+  ],
 );
 
 export type User = typeof users.$inferSelect;
