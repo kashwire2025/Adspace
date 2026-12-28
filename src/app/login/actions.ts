@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 import { createSession } from "@/lib/auth/session";
-import { verifyPassword } from "@/lib/auth/password";
+import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/auth/password";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { isLoginAttemptAllowed } from "@/lib/security/login-rate-limit";
@@ -69,7 +69,7 @@ export async function login(
     .where(eq(users.email, email))
     .limit(1);
 
-  const isValid = user ? verifyPassword(password, user.passwordHash) : false;
+  const isValid = verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   if (
     !user ||
