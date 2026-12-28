@@ -1145,15 +1145,6 @@
     }
   },
   "enums": {
-    "public.allowed_task": {
-      "name": "allowed_task",
-      "schema": "public",
-      "values": [
-        "review_orders",
-        "launch_campaigns",
-        "settle_refunds"
-      ]
-    },
     "public.order_status": {
       "name": "order_status",
       "schema": "public",
