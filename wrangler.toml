@@ -8,3 +8,20 @@ previews = { }
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+
+# Approximate per-location protection for credential-stuffing and targeted guessing.
+[[ratelimits]]
+name = "LOGIN_IP_LIMITER"
+namespace_id = "2026122801"
+
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "LOGIN_EMAIL_LIMITER"
+namespace_id = "2026122802"
+
+[ratelimits.simple]
+limit = 5
+period = 60
