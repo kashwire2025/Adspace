@@ -161,16 +161,22 @@ PostgreSQL enums: `user_role` (`owner`, `admin`, `staff`, `user`),
 
 | Table | Notes |
 | --- | --- |
-| `users` | UUID PK, unique email, name, role/status enums, `token_version` default 1, scrypt `password_hash`, timestamps, nullable `deleted_at` for soft delete. |
-| `staff_assignments` | UUID PK, `user_id` FK cascade, `assigned_by_owner_id` FK restrict, `allowed_tasks` JSONB constrained to the task enum, `locked` default true, created_at. Indexed by user and assigner. |
-| `platform_configs` | `platform_key` text PK, display name, `is_active` default true, `updated_by` FK restrict, `updated_at`. |
-| `orders` | UUID PK, `user_id` FK restrict + index, `platform_key` FK, nullable `assigned_staff_id` FK set null, destination/targeting JSONB/creative, five integer cents columns with a non-negative CHECK, currency default USD, accepted-terms timestamp, status enum default `pending_payment`, nullable `final_spent_cents`, `refunded_cents` default 0, timestamps. Indexed by user, status, platform, assignee, and creation time. |
-| `payments` | UUID PK, `order_id` FK restrict + index, unique `gateway_ref`, amount with non-negative CHECK, currency, raw gateway status, verified webhook timestamp, created_at. |
-| `audit_logs` | UUID PK, nullable `actor_id` FK set null + index, role snapshot, polymorphic `target_type`/`target_id` text, action, JSONB metadata default `{}`, created_at; indexed by actor, target pair, and time. |
+| `users` | UUID PK, unique email, role/status enums, scrypt password hash, token version constrained to at least 1, email verification timestamp, created/updated timestamps and soft-delete timestamp. |
+| `staff_assignments` | UUID PK, user and assigner foreign keys, JSONB task grants, locked flag, and a unique assignment per user. |
+| `platform_configs` | Text platform key PK, display name, active flag, nullable updater FK with `SET NULL`, updated timestamp. |
+| `orders` | UUID PK, ownership/platform/staff foreign keys, targeting and creative fields, integer-cent pricing, three-character currency, lifecycle/refund/public-share/rejection metadata, and checks for positive spend/charge, non-negative fees/refunds, and total consistency. |
+| `payments` | UUID PK, order FK, unique gateway reference, positive paid amount, three-character currency, raw gateway status, verified timestamp and created timestamp. |
+| `audit_logs` | UUID PK, nullable actor FK and nullable text role snapshot (including system events), target/action fields, JSONB metadata and descending created-time index. |
+| `email_verification_tokens` | Hashed one-time token, user FK, expiry, consumed timestamp, and indexes for user/expiry. |
+| `campaign_metrics_daily` | Per-order/per-day impressions, reach, clicks, country and region breakdowns; unique order/date pair. |
+| `email_events` | Idempotent email event key, event type, recipient, delivery status, provider message ID and created timestamp. |
 
 Financial rows intentionally use `ON DELETE RESTRICT`; users soft-delete via
-status/deleted_at. Staff assignments cascade with the user. `orders.updated_at`
-and `platform_configs.updated_at` are app-level `$onUpdate` timestamps.
+status/deleted_at. Staff assignments cascade with the user. The Drizzle schema
+now describes all nine tables observed in the connected Neon catalog. The
+production catalog still differs from the migration chain, so the schema source
+must not be used to generate or apply migrations until the snapshot chain and
+baseline are reconciled.
 
 ## Stage 2 API
 
@@ -287,6 +293,15 @@ are accepted. Handler behavior:
   Successful processing: `200` with `{ success, orderId, duplicate, paid,
   ignored }`.
 
+### Login protection
+
+Login attempts are checked against two Cloudflare Rate Limiting bindings before
+the user lookup: 10 attempts per minute per source IP and 5 per minute per
+normalized email address. Identifier keys are SHA-256 digests rather than raw
+email/IP values. Cloudflare's native limiter is approximate and per-location,
+not a globally strict counter; it is a first-line credential-stuffing defense,
+not a substitute for a strict global limiter.
+
 ### Draft state
 
 Duplicates are created with `status = 'draft'` (migration `0001`). Drafts are
@@ -301,9 +316,11 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
   - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
   - `0004_system_audit_role.sql` — makes audit actor-role snapshots nullable text so system events are representable.
-- The Drizzle journal now registers all five checked-in SQL migrations (`0000`–`0004`).
-  The metadata snapshots still stop at `0001`, so generating subsequent schema
-  diffs must wait until the snapshot chain is regenerated and validated.
+- The Drizzle journal registers five SQL migrations (`0000`–`0004`). The
+  metadata snapshots still stop at `0001`; the schema was recently reconciled
+  to the live catalog, but the snapshot chain and a fresh-database baseline
+  still need to be regenerated and tested. Do not run `npm run db:generate`
+  or `npm run db:migrate` against production until that work is complete.
 - **The connected Neon production schema is not aligned with the checked-in Drizzle
   schema or initial baseline.** Production has nine public tables, additional
   production-only tables/columns, and material differences in column types,
