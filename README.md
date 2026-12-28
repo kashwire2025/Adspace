@@ -164,7 +164,7 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 PostgreSQL enums: `user_role` (`owner`, `admin`, `staff`, `user`),
 `user_status` (`active`, `suspended`, `deleted`), `order_status` (`draft`,
 `pending_payment`, `paid`, `in_review`, `live`, `rejected`,
-`paused_pending_settlement`, `refunded`, `partially_refunded`), and
+`paused_pending_settlement`, `refunded`, `partially_refunded`).
 Staff task grants are a validated TypeScript string union stored in JSONB, not a PostgreSQL enum.
 
 | Table | Notes |
