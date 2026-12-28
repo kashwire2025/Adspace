@@ -7,6 +7,7 @@ import type { AuthUser } from "@/lib/auth/session";
 const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "My orders" },
+  { href: "/campaigns/new", label: "New campaign" },
 ];
 
 const roleLabels: Record<AuthUser["role"], string> = {

@@ -1,0 +1,257 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+
+import { calculatePricing } from "@/lib/pricing";
+import { formatCents } from "@/lib/utils";
+
+type Platform = { platformKey: string; displayName: string };
+
+export function CampaignForm({ platforms }: { platforms: Platform[] }) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [previewSpend, setPreviewSpend] = useState<number | null>(null);
+  const [preview, setPreview] = useState<ReturnType<typeof calculatePricing> | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  // Debounced local fee preview (250ms) using the exact server formula.
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function handleSpendChange(value: string) {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      const n = Number(value);
+      if (!Number.isFinite(n) || !Number.isInteger(n) || n <= 0) {
+        setPreview(null);
+        setPreviewError(n ? "Enter a whole number of cents." : null);
+        return;
+      }
+      try {
+        const p = calculatePricing(n);
+        setPreview(p);
+        setPreviewError(null);
+        setPreviewSpend(n);
+      } catch (e) {
+        setPreview(null);
+        setPreviewError(e instanceof Error ? e.message : "Invalid spend");
+      }
+    }, 250);
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    setFieldErrors({});
+
+    const form = formRef.current!;
+    const fd = new FormData(form);
+    const targetingRaw = String(fd.get("targeting_json") ?? "{}");
+    let targetingJson: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(targetingRaw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Targeting must be a JSON object");
+      }
+      targetingJson = parsed as Record<string, unknown>;
+    } catch (e) {
+      setFieldErrors({ targeting_json: e instanceof Error ? e.message : "Invalid JSON" });
+      setSubmitting(false);
+      return;
+    }
+
+    const body = {
+      platform_key: String(fd.get("platform_key") ?? ""),
+      destination_url: String(fd.get("destination_url") ?? "").trim(),
+      creative_url: String(fd.get("creative_url") ?? "").trim(),
+      targeting_json: targetingJson,
+      ad_spend_cents: Number(fd.get("ad_spend_cents")),
+      currency: String(fd.get("currency") ?? "USD"),
+      terms_accepted: fd.get("terms_accepted") === "on",
+    };
+
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (Array.isArray(json?.issues)) {
+          const errs: Record<string, string> = {};
+          for (const issue of json.issues) {
+            const key = Array.isArray(issue.path) ? issue.path.join(".") : String(issue.path);
+            if (key && !errs[key]) errs[key] = issue.message;
+          }
+          setFieldErrors(errs);
+        }
+        setError(json?.error ?? "Order creation failed");
+        setSubmitting(false);
+        return;
+      }
+      router.push(`/campaigns/${json.id}`);
+    } catch {
+      setError("Network error. Please try again.");
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Platform" error={fieldErrors.platform_key}>
+          <select
+            name="platform_key"
+            required
+            defaultValue=""
+            className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"
+          >
+            <option value="" disabled>
+              Select a platform
+            </option>
+            {platforms.map((p) => (
+              <option key={p.platformKey} value={p.platformKey}>
+                {p.displayName}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Currency" error={fieldErrors.currency}>
+          <input
+            name="currency"
+            defaultValue="USD"
+            maxLength={3}
+            className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm uppercase"
+          />
+        </Field>
+      </div>
+
+      <Field label="Destination URL" error={fieldErrors.destination_url}>
+        <input
+          name="destination_url"
+          type="url"
+          required
+          placeholder="https://example.com/landing"
+          className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"
+        />
+      </Field>
+
+      <Field label="Creative URL" error={fieldErrors.creative_url}>
+        <input
+          name="creative_url"
+          type="url"
+          required
+          placeholder="https://example.com/creative.png"
+          className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"
+        />
+      </Field>
+
+      <Field label="Ad spend (cents)" error={fieldErrors.ad_spend_cents}>
+        <input
+          name="ad_spend_cents"
+          type="number"
+          inputMode="numeric"
+          min={5000}
+          max={1000000000}
+          step={1}
+          required
+          onChange={(e) => handleSpendChange(e.target.value)}
+          className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"
+        />
+        <p className="mt-1 text-xs text-navy-700/60">
+          Minimum $50.00 (5,000 cents). Final amount verified at checkout.
+        </p>
+      </Field>
+
+      {previewError ? (
+        <p className="text-sm text-red-600">{previewError}</p>
+      ) : preview ? (
+        <div className="rounded-2xl border border-navy-100 bg-mist-50 p-4 text-sm">
+          <p className="font-semibold text-navy-950">Fee preview</p>
+          <ul className="mt-2 space-y-1 text-navy-700/80">
+            <li>Ad spend: {formatCents(previewSpend ?? 0)}</li>
+            <li>
+              Platform fee ({preview.feeType.replace("_", " ")}):{" "}
+              {formatCents(preview.platformFeeCents)}
+            </li>
+            <li>FX fee: {formatCents(preview.fxFeeCents)}</li>
+            <li>Gateway fee: {formatCents(preview.gatewayFeeCents)}</li>
+            <li className="font-semibold text-navy-950">
+              Total charged: {formatCents(preview.totalChargedCents)}
+            </li>
+          </ul>
+        </div>
+      ) : null}
+
+      <Field label="Targeting (JSON)" error={fieldErrors.targeting_json}>
+        <textarea
+          name="targeting_json"
+          defaultValue='{"geo":["US"]}'
+          rows={4}
+          className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 font-mono text-sm"
+        />
+      </Field>
+
+      <label className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-white p-4 text-sm text-navy-700/80">
+        <input
+          type="checkbox"
+          name="terms_accepted"
+          required
+          className="mt-1 h-4 w-4 rounded border-navy-300"
+        />
+        <span>
+          I accept the terms. Gateway fees and already-spent ad budgets are
+          non-refundable. Refunds for paused campaigns are processed within 48
+          hours of final platform spend settlement.
+        </span>
+      </label>
+      {fieldErrors.terms_accepted ? (
+        <p className="text-sm text-red-600">{fieldErrors.terms_accepted}</p>
+      ) : null}
+
+      {error ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      ) : null}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+      >
+        {submitting ? (
+          <>
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            Creating…
+          </>
+        ) : (
+          "Create campaign"
+        )}
+      </button>
+    </form>
+  );
+}
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-medium text-navy-950">{label}</span>
+      {children}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+    </label>
+  );
+}

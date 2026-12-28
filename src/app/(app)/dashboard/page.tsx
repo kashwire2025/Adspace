@@ -1,20 +1,24 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import {
-  orders,
-  platformConfigs,
-  staffAssignments,
-} from "@/lib/db/schema";
+import { orders, platformConfigs, staffAssignments } from "@/lib/db/schema";
 import { formatCents, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
+type SearchParams = { cursor?: string };
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   const user = await requireUser();
   const db = getDb();
+  const { cursor } = await searchParams;
 
   const [stats] = await db
     .select({
@@ -29,12 +33,40 @@ export default async function DashboardPage() {
     .from(platformConfigs)
     .where(eq(platformConfigs.isActive, true));
 
-  const recentOrders = await db
+  // Paginated list of the signed-in user's own orders.
+  const limit = 10;
+  const conditions = [eq(orders.userId, user.id)];
+  if (cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+      if (decoded?.createdAt && decoded?.id) {
+        conditions.push(
+          sql`(${orders.createdAt} < ${new Date(decoded.createdAt)} OR (${orders.createdAt} = ${new Date(decoded.createdAt)} AND ${orders.id} < ${decoded.id}))`,
+        );
+      }
+    } catch {
+      // ignore invalid cursor
+    }
+  }
+  const filtered = await db
     .select()
     .from(orders)
-    .where(eq(orders.userId, user.id))
-    .orderBy(desc(orders.createdAt))
-    .limit(5);
+    .where(conditions.length === 1 ? conditions[0] : and(...conditions))
+    .orderBy(desc(orders.createdAt), desc(orders.id))
+    .limit(limit + 1);
+
+  const hasMore = filtered.length > limit;
+  const items = hasMore ? filtered.slice(0, -1) : filtered;
+  const last = items[items.length - 1];
+  const nextCursor =
+    hasMore && last
+      ? Buffer.from(
+          JSON.stringify({
+            createdAt: new Date(last.createdAt).toISOString(),
+            id: last.id,
+          }),
+        ).toString("base64url")
+      : null;
 
   const assignment = user.role === "staff" ? await getStaffAssignment(user.id) : null;
 
@@ -46,16 +78,24 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
-          Dashboard
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
-          {greeting}, {firstName}
-        </h1>
-        <p className="mt-1 text-sm text-navy-700/70">
-          {user.email} · {user.role}
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
+            Dashboard
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
+            {greeting}, {firstName}
+          </h1>
+          <p className="mt-1 text-sm text-navy-700/70">
+            {user.email} · {user.role}
+          </p>
+        </div>
+        <Link
+          href="/campaigns/new"
+          className="inline-flex items-center justify-center rounded-xl bg-navy-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900"
+        >
+          New campaign
+        </Link>
       </div>
 
       <section
@@ -82,127 +122,78 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-navy-100 bg-white lg:col-span-2">
-          <div className="flex items-center justify-between gap-4 border-b border-navy-100 px-5 py-4">
-            <div>
-              <h2 className="text-base font-semibold text-navy-950">
-                Recent orders
-              </h2>
-              <p className="mt-1 text-sm text-navy-700/70">
-                Your five most recent campaign orders.
-              </p>
-            </div>
-            <a
-              href="/orders"
-              className="shrink-0 text-sm font-semibold text-navy-700 underline-offset-4 hover:underline"
-            >
-              View all
-            </a>
+      <section className="rounded-2xl border border-navy-100 bg-white">
+        <div className="flex items-center justify-between gap-4 border-b border-navy-100 px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold text-navy-950">
+              Your campaigns
+            </h2>
+            <p className="mt-1 text-sm text-navy-700/70">
+              Paginated list of your orders. Click a row to view details.
+            </p>
           </div>
-
-          {recentOrders.length === 0 ? (
-            <div className="px-5 py-10 text-center">
-              <p className="text-sm font-medium text-navy-950">
-                No orders yet
-              </p>
-              <p className="mt-1 text-sm text-navy-700/70">
-                Orders created under your account will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-mist-50 text-xs uppercase tracking-wide text-navy-700/60">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Platform</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                    <th className="px-5 py-3 font-medium">Total</th>
-                    <th className="px-5 py-3 font-medium">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-navy-100/70">
-                  {recentOrders.map((order) => (
-                    <tr key={order.id}>
-                      <td className="px-5 py-3 font-medium text-navy-950">
+        </div>
+        {items.length === 0 ? (
+          <div className="px-5 py-10 text-center">
+            <p className="text-sm font-medium text-navy-950">No campaigns yet</p>
+            <p className="mt-1 text-sm text-navy-700/70">
+              Create your first campaign to get started.
+            </p>
+            <Link
+              href="/campaigns/new"
+              className="mt-4 inline-flex items-center justify-center rounded-xl bg-navy-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-900"
+            >
+              New campaign
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="bg-mist-50 text-xs uppercase tracking-wide text-navy-700/60">
+                <tr>
+                  <th className="px-5 py-3 font-medium">Platform</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Total</th>
+                  <th className="px-5 py-3 font-medium">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy-100/70">
+                {items.map((order) => (
+                  <tr key={order.id} className="hover:bg-mist-50/60">
+                    <td className="px-5 py-3">
+                      <Link
+                        href={`/campaigns/${order.id}`}
+                        className="font-medium text-navy-950 hover:underline"
+                      >
                         {order.platformKey}
-                      </td>
-                      <td className="px-5 py-3">
-                        <StatusBadge status={order.status} />
-                      </td>
-                      <td className="px-5 py-3 text-navy-950">
-                        {formatCents(order.totalChargedCents, order.currency)}
-                      </td>
-                      <td className="px-5 py-3 text-navy-700/70">
-                        {formatDate(order.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <aside className="space-y-6">
-          <section className="rounded-2xl border border-navy-100 bg-white p-5">
-            <h2 className="text-base font-semibold text-navy-950">
-              Active platforms
-            </h2>
-            <ul className="mt-3 space-y-2">
-              {platforms?.length ? (
-                platforms.map((platform) => (
-                  <li
-                    key={platform.platformKey}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-mist-50 px-3 py-2"
-                  >
-                    <span className="text-sm font-medium text-navy-950">
-                      {platform.displayName}
-                    </span>
-                    <span className="truncate font-mono text-xs text-navy-700/60">
-                      {platform.platformKey}
-                    </span>
-                  </li>
-                ))
-              ) : (
-                <li className="text-sm text-navy-700/70">
-                  No active platforms configured.
-                </li>
-              )}
-            </ul>
-          </section>
-
-          <section className="rounded-2xl border border-navy-100 bg-white p-5">
-            <h2 className="text-base font-semibold text-navy-950">
-              {user.role === "staff" ? "Staff assignment" : "Role access"}
-            </h2>
-            <div className="mt-3 text-sm text-navy-700/70">
-              {user.role === "staff" && assignment ? (
-                <>
-                  <p>
-                    Assignment:{" "}
-                    <span className="font-medium text-navy-950">
-                      {assignment.locked ? "locked" : "unlocked"}
-                    </span>
-                  </p>
-                  <p className="mt-2">
-                    Tasks:{" "}
-                    <span className="font-medium text-navy-950">
-                      {assignment.allowedTasks.join(", ") || "none"}
-                    </span>
-                  </p>
-                </>
-              ) : (
-                <p>
-                  Your role is{" "}
-                  <span className="font-medium text-navy-950">{user.role}</span>.
-                  An owner or admin can assign scoped staff access when needed.
-                </p>
-              )}
-            </div>
-          </section>
-        </aside>
-      </div>
+                      </Link>
+                    </td>
+                    <td className="px-5 py-3">
+                      <StatusBadge status={order.status} />
+                    </td>
+                    <td className="px-5 py-3 text-navy-950">
+                      {formatCents(order.totalChargedCents, order.currency)}
+                    </td>
+                    <td className="px-5 py-3 text-navy-700/70">
+                      {formatDate(order.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {hasMore && nextCursor ? (
+          <div className="border-t border-navy-100 px-5 py-4">
+            <Link
+              href={`/dashboard?cursor=${encodeURIComponent(nextCursor)}`}
+              className="text-sm font-semibold text-navy-700 underline-offset-4 hover:underline"
+            >
+              Load more
+            </Link>
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }
@@ -213,6 +204,5 @@ async function getStaffAssignment(userId: string) {
     .from(staffAssignments)
     .where(eq(staffAssignments.userId, userId))
     .limit(1);
-
   return assignment ?? null;
 }
