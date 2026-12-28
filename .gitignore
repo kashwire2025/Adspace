@@ -1,11 +1,13 @@
 node_modules/
 .next/
+.open-next/
+.wrangler/
 out/
 build/
 .drizzle
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.log
 .DS_Store
 coverage/
