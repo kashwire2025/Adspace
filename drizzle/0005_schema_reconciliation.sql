@@ -5,7 +5,7 @@
 
 CREATE TABLE IF NOT EXISTS "campaign_metrics_daily" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-  "order_id" uuid NOT NULL REFERENCES "public"."orders"("id") ON DELETE cascade,
+  "order_id" uuid NOT NULL,
   "metric_date" date NOT NULL,
   "impressions" bigint DEFAULT 0 NOT NULL,
   "reach" bigint DEFAULT 0 NOT NULL,
@@ -25,6 +25,24 @@ CREATE TABLE IF NOT EXISTS "email_events" (
   "provider_message_id" text,
   "created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
+ALTER TABLE "campaign_metrics_daily" DROP CONSTRAINT IF EXISTS "campaign_metrics_daily_order_id_fkey";
+--> statement-breakpoint
+ALTER TABLE "campaign_metrics_daily" DROP CONSTRAINT IF EXISTS "campaign_metrics_daily_order_id_orders_id_fk";
+--> statement-breakpoint
+ALTER TABLE "campaign_metrics_daily"
+  ADD CONSTRAINT "campaign_metrics_daily_order_id_orders_id_fk"
+  FOREIGN KEY ("order_id") REFERENCES "public"."orders"("id")
+  ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "email_verification_tokens" DROP CONSTRAINT IF EXISTS "email_verification_tokens_user_id_fkey";
+--> statement-breakpoint
+ALTER TABLE "email_verification_tokens" DROP CONSTRAINT IF EXISTS "email_verification_tokens_user_id_users_id_fk";
+--> statement-breakpoint
+ALTER TABLE "email_verification_tokens"
+  ADD CONSTRAINT "email_verification_tokens_user_id_users_id_fk"
+  FOREIGN KEY ("user_id") REFERENCES "public"."users"("id")
+  ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 ALTER TABLE "orders"
   ADD COLUMN IF NOT EXISTS "public_slug" text,
