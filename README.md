@@ -299,13 +299,18 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   - `0001_futuristic_mister_sinister.sql` — adds the `draft` order status.
   - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
   - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
-- **Migration state is unresolved for the connected Neon project.** The Drizzle
-  journal currently records only `0000` and `0001`, while the live Neon schema
-  already contains the `0002`/`0003` objects. A read-only catalog check found no
-  table whose name indicates a Drizzle migration ledger. Do not run
-  `npm run db:migrate` against that existing project until its schema and migration
-  history have been reconciled. For a new empty database, review all four SQL files
-  and repair the journal before applying them.
+- The Drizzle journal now registers all four checked-in SQL migrations (`0000`–`0003`).
+  The metadata snapshots still stop at `0001`, so generating subsequent schema
+  diffs must wait until the snapshot chain is regenerated and validated.
+- **The connected Neon production schema is not aligned with the checked-in Drizzle
+  schema or initial baseline.** Production has nine public tables, additional
+  production-only tables/columns, and material differences in column types,
+  nullability, defaults, constraints, indexes, and foreign keys. No Drizzle
+  migration ledger exists in either the public or drizzle schema. Do not run
+  `npm run db:migrate` against that existing project. Reconcile the complete live
+  schema and establish a non-destructive baseline on a temporary branch first.
+  The existing SQL migrations are for a new empty database only; they are not a
+  safe upgrade path for the connected production database.
 - Seed (`scripts/seed.ts`) is idempotent:
   - Upserts one `owner` user from `SEED_OWNER_*` and resets its password on every
     run (and resets `token_version` to 1, invalidating sessions).
