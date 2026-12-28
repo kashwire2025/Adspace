@@ -32,25 +32,22 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
   } catch {
     return errorResponse("Invalid JSON body", 400);
   }
+
   const record = (body ?? {}) as Record<string, unknown>;
   const finalSpent = record.final_spent_cents;
-  const rule = record.commission_rule === "pro_rata" ? "pro_rata" : "non_refundable_once_live";
   if (typeof finalSpent !== "number" || !Number.isSafeInteger(finalSpent) || finalSpent < 0) {
     return errorResponse("final_spent_cents must be a non-negative safe integer", 422);
   }
-  if (
-    record.commission_rule !== undefined &&
-    record.commission_rule !== "pro_rata" &&
-    record.commission_rule !== "non_refundable_once_live"
-  ) {
-    return errorResponse("Invalid commission_rule", 422);
-  }
+
+  // Commission policy is server-controlled. A caller cannot choose a more
+  // generous refund calculation by changing request JSON.
+  const commissionRule = "non_refundable_once_live" as const;
 
   try {
     const result = await settleOrderRefund({
       orderId: id,
       finalSpentCents: finalSpent,
-      commissionRule: rule,
+      commissionRule,
       actorId: user.id,
       actorRole: user.role,
     });
