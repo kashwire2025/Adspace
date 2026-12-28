@@ -77,11 +77,15 @@ function parseClaims(body: string): SessionClaims | null {
     typeof sub !== "string" ||
     !UUID_PATTERN.test(sub) ||
     typeof tv !== "number" ||
-    !Number.isInteger(tv) ||
+    !Number.isSafeInteger(tv) ||
+    tv < 0 ||
     typeof iat !== "number" ||
     typeof exp !== "number" ||
-    !Number.isFinite(iat) ||
-    !Number.isFinite(exp)
+    !Number.isSafeInteger(iat) ||
+    !Number.isSafeInteger(exp) ||
+    iat < 0 ||
+    exp <= iat ||
+    exp - iat > SESSION_MAX_AGE_SECONDS
   ) {
     return null;
   }
@@ -103,7 +107,11 @@ export async function verifySessionToken(
   value: string,
   secret: string,
 ): Promise<SessionClaims | null> {
-  const [body, signature] = value.split(".");
+  const parts = value.split(".");
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [body, signature] = parts;
   if (!body || !signature) {
     return null;
   }
