@@ -86,11 +86,19 @@ export async function POST(request: Request): Promise<Response> {
     });
     createdUserId = created.id;
   } catch (error) {
-    // Do not reveal whether an address is already registered.
-    console.warn("Registration could not create account", error instanceof Error ? error.name : "unknown");
-    return jsonResponse({
-      message: "If this email address can be registered, a verification email will arrive shortly.",
-    }, 202);
+    // Do not reveal whether an address is already registered, but do not mask
+    // database outages or unexpected failures as successful registration.
+    const databaseCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code?: unknown }).code)
+        : "";
+    if (databaseCode === "23505") {
+      return jsonResponse({
+        message: "If this email address can be registered, a verification email will arrive shortly.",
+      }, 202);
+    }
+    console.error("Registration database operation failed", error instanceof Error ? error.name : "unknown");
+    return errorResponse("We could not create your account right now. Please try again later.", 500);
   }
 
   try {
