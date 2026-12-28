@@ -76,6 +76,7 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │       ├── 0002_snapshot.json
 │       ├── 0003_snapshot.json
 │       ├── 0004_snapshot.json
+│       ├── 0005_snapshot.json
 │       └── _journal.json
 ├── next.config.ts
 ├── package.json
