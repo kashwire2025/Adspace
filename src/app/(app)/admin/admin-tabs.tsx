@@ -91,9 +91,13 @@ export function AdminTabs({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error ?? "Failed");
-      showToast(`Created ${json.email}`);
+      const raw: unknown = await res.json().catch(() => ({}));
+      const json =
+        raw && typeof raw === "object"
+          ? (raw as { error?: string; email?: string })
+          : {};
+      if (!res.ok) throw new Error(json.error ?? "Failed");
+      showToast(`Created ${json.email ?? "staff account"}`);
       form.reset();
       // reload to reflect new staff
       window.location.reload();
@@ -113,9 +117,13 @@ export function AdminTabs({
           ? `/api/admin/staff/${id}/suspend`
           : `/api/admin/staff/${id}`;
     const res = await fetch(path, { method });
-    const json = await res.json().catch(() => ({}));
+    const raw: unknown = await res.json().catch(() => ({}));
+    const json =
+      raw && typeof raw === "object"
+        ? (raw as { error?: string })
+        : {};
     if (!res.ok) {
-      showToast(json?.error ?? `Failed to ${action}`);
+      showToast(json.error ?? `Failed to ${action}`);
       return;
     }
     showToast(`${action} succeeded`);
