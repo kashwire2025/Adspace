@@ -57,7 +57,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
         </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
           <Row label="Destination" value={order.destinationUrl} />
-          <Row label="Creative" value={order.creativeUrl} />
+          <Row label="Creative" value={order.creativeUrl ?? "—"} />
           <Row label="Currency" value={order.currency} />
           <Row label="Ad spend" value={formatCents(order.adSpendCents, order.currency)} />
           <Row label="Platform fee" value={formatCents(order.commissionCents, order.currency)} />
@@ -65,7 +65,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
           <Row label="Gateway fee" value={formatCents(order.gatewayFeeCents, order.currency)} />
           <Row label="Total charged" value={formatCents(order.totalChargedCents, order.currency)} />
           <Row label="Final spent" value={order.finalSpentCents != null ? formatCents(order.finalSpentCents, order.currency) : "—"} />
-          <Row label="Refunded" value={formatCents(order.refundedCents, order.currency)} />
+          <Row label="Refunded" value={formatCents(order.refundedCents ?? 0, order.currency)} />
           <Row label="Terms accepted" value={formatDateTime(order.termsAcceptedAt)} />
           <Row label="Updated" value={formatDateTime(order.updatedAt)} />
         </dl>
