@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const result = await processPaymentWebhook(parsed.data);
-    return jsonResponse(result, 200);
+    return jsonResponse({ received: true, ...result }, 200);
   } catch (error) {
     if (error instanceof WebhookHttpError) {
       return errorResponse(error.message, error.status);

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import { getWebhookDb } from "../db/transaction-client";
-import { orders, payments } from "../db/schema";
+import { auditLogs, orders, payments } from "../db/schema";
 import type { PaymentWebhookPayload } from "../schemas/order";
 
 export type PaymentWebhookResult = {
@@ -44,11 +44,11 @@ export function verifyPaymentSignature(
   signature: string,
   secret: string,
 ): boolean {
-  const expected = createHmac("sha256", secret).update(rawBody).digest();
-  const candidate = signature.trim().replace(/^(sha256|v1)=/i, "");
+  const expected = createHmac("sha512", secret).update(rawBody).digest();
+  const candidate = signature.trim().replace(/^(sha512|v1)=/i, "");
 
   let provided: Buffer;
-  if (/^[0-9a-f]{64}$/i.test(candidate)) {
+  if (/^[0-9a-f]{128}$/i.test(candidate)) {
     provided = Buffer.from(candidate, "hex");
   } else {
     provided = Buffer.from(candidate, "base64");
@@ -140,10 +140,21 @@ export async function processPaymentWebhook(
       payload.amount_paid_cents !== order.totalChargedCents ||
       payload.currency !== order.currency
     ) {
-      throw new WebhookHttpError(
-        "Payment amount or currency does not match order",
-        400,
-      );
+      await tx.insert(auditLogs).values({
+        actorId: null,
+        actorRoleSnapshot: "system",
+        targetType: "order",
+        targetId: order.id,
+        action: "webhook_amount_mismatch",
+        metadataJson: {
+          gateway_ref: payload.gateway_ref,
+          expected_amount: order.totalChargedCents,
+          received_amount: payload.amount_paid_cents,
+          expected_currency: order.currency,
+          received_currency: payload.currency,
+        },
+      });
+      throw new WebhookHttpError("Payment amount or currency does not match order", 409);
     }
 
     const inserted = await tx
@@ -183,6 +194,17 @@ export async function processPaymentWebhook(
       .set({ status: "paid" })
       .where(and(eq(orders.id, order.id), eq(orders.status, "pending_payment")))
       .returning({ id: orders.id });
+
+    if (updated.length > 0) {
+      await tx.insert(auditLogs).values({
+        actorId: null,
+        actorRoleSnapshot: "system",
+        targetType: "order",
+        targetId: order.id,
+        action: "order_marked_paid",
+        metadataJson: { gateway_ref: payload.gateway_ref },
+      });
+    }
 
     if (updated.length === 0) {
       throw new WebhookHttpError("Order is no longer pending payment", 409);
