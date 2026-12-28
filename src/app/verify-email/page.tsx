@@ -6,46 +6,20 @@ import { useSearchParams } from "next/navigation";
 export default function VerifyEmailPage() {
   const params = useSearchParams();
   const token = params.get("token");
-  const [status, setStatus] = useState("Checking verification link...");
-  const [valid, setValid] = useState(false);
+  const [status, setStatus] = useState("Confirm your email address to finish setting up your account.");
   const [submitting, setSubmitting] = useState(false);
+  const [complete, setComplete] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-
-    if (!token) {
-      setStatus("Missing verification token.");
-      return;
+    if (token) {
+      // Keep the token only in component state; remove it from browser history
+      // before any subsequent navigation or third-party resource requests.
+      window.history.replaceState(null, "", "/verify-email");
     }
-
-    // GET is deliberately read-only so automated email scanners cannot consume
-    // the one-time token before the account owner opens the link.
-    fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`, {
-      method: "GET",
-      cache: "no-store",
-      referrerPolicy: "no-referrer",
-    })
-      .then(async (response) => {
-        if (cancelled) return;
-        if (response.ok) {
-          setValid(true);
-          setStatus("Confirm below to verify your email address.");
-        } else {
-          const result = await response.json().catch(() => ({}));
-          setStatus(result.error ?? "This verification link is invalid or expired.");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("Network error. Please try again.");
-      });
-
-    return () => {
-      cancelled = true;
-    };
   }, [token]);
 
   async function verifyEmail() {
-    if (!token || submitting) return;
+    if (!token || submitting || complete) return;
     setSubmitting(true);
     setStatus("Verifying...");
     try {
@@ -58,10 +32,10 @@ export default function VerifyEmailPage() {
       });
       const result = await response.json().catch(() => ({}));
       if (response.ok) {
-        setValid(false);
+        setComplete(true);
         setStatus("Email verified! You can now sign in.");
       } else {
-        setStatus(result.error ?? "Verification failed.");
+        setStatus(result.error ?? "Verification failed. The link may be expired or already used.");
       }
     } catch {
       setStatus("Network error. Please try again.");
@@ -74,7 +48,9 @@ export default function VerifyEmailPage() {
     <div className="mx-auto w-full max-w-md space-y-4 rounded-2xl border border-navy-100 bg-white p-6 text-center">
       <h1 className="text-xl font-semibold text-navy-950">Email verification</h1>
       <p className="text-sm text-navy-700/70" aria-live="polite">{status}</p>
-      {valid && (
+      {!token ? (
+        <p className="text-sm text-red-700">Missing verification token. Open the full link from your email.</p>
+      ) : !complete ? (
         <button
           type="button"
           onClick={verifyEmail}
@@ -83,7 +59,7 @@ export default function VerifyEmailPage() {
         >
           {submitting ? "Verifying..." : "Verify email address"}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
