@@ -1,0 +1,73 @@
+import { eq, sql } from "drizzle-orm";
+
+import { requireUserApi } from "@/lib/auth/session";
+import { getDb } from "@/lib/db/client";
+import { auditLogs, orders, platformConfigs, users } from "@/lib/db/schema";
+import { errorResponse, jsonResponse } from "@/lib/api/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(): Promise<Response> {
+  const auth = await requireUserApi();
+  if (auth.response) return auth.response;
+  const user = auth.user;
+  if (!user || user.role !== "owner") return errorResponse("Forbidden", 403);
+
+  const db = getDb();
+
+  const [stats] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      pendingPayment: sql<number>`count(*) filter (where ${orders.status} = 'pending_payment')::int`,
+      paid: sql<number>`count(*) filter (where ${orders.status} = 'paid')::int`,
+      paused: sql<number>`count(*) filter (where ${orders.status} = 'paused_pending_settlement')::int`,
+      refunded: sql<number>`count(*) filter (where ${orders.status} = 'refunded')::int`,
+      partiallyRefunded: sql<number>`count(*) filter (where ${orders.status} = 'partially_refunded')::int`,
+      grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}),0)::bigint`,
+      adSpend: sql<number>`coalesce(sum(${orders.adSpendCents}),0)::bigint`,
+      commission: sql<number>`coalesce(sum(${orders.commissionCents}),0)::bigint`,
+      refundedTotal: sql<number>`coalesce(sum(${orders.refundedCents}),0)::bigint`,
+    })
+    .from(orders);
+
+  const [staffCount] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(users)
+    .where(eq(users.role, "staff"));
+
+  const [platformCount] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(platformConfigs)
+    .where(eq(platformConfigs.isActive, true));
+
+  const mismatches = await db
+    .select()
+    .from(auditLogs)
+    .where(eq(auditLogs.action, "webhook_amount_mismatch"))
+    .orderBy(sql`${auditLogs.createdAt} desc`)
+    .limit(10);
+
+  return jsonResponse(
+    {
+      orders: {
+        total: stats?.total ?? 0,
+        pending_payment: stats?.pendingPayment ?? 0,
+        paid: stats?.paid ?? 0,
+        paused_pending_settlement: stats?.paused ?? 0,
+        refunded: stats?.refunded ?? 0,
+        partially_refunded: stats?.partiallyRefunded ?? 0,
+      },
+      financials: {
+        gross_revenue_cents: Number(stats?.grossRevenue ?? 0),
+        ad_spend_cents: Number(stats?.adSpend ?? 0),
+        commission_retained_cents: Number(stats?.commission ?? 0),
+        total_refunded_cents: Number(stats?.refundedTotal ?? 0),
+      },
+      active_staff: staffCount?.c ?? 0,
+      enabled_platforms: platformCount?.c ?? 0,
+      recent_mismatches: mismatches,
+    },
+    200,
+  );
+}
