@@ -68,6 +68,7 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │   ├── 0001_futuristic_mister_sinister.sql
 │   ├── 0002_owner_dashboard.sql
 │   ├── 0003_email_verification.sql
+│   ├── 0004_system_audit_role.sql
 │   └── meta/
 │       ├── 0000_snapshot.json
 │       ├── 0001_snapshot.json
@@ -299,7 +300,8 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
   - `0001_futuristic_mister_sinister.sql` — adds the `draft` order status.
   - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
   - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
-- The Drizzle journal now registers all four checked-in SQL migrations (`0000`–`0003`).
+  - `0004_system_audit_role.sql` — makes audit actor-role snapshots nullable text so system events are representable.
+- The Drizzle journal now registers all five checked-in SQL migrations (`0000`–`0004`).
   The metadata snapshots still stop at `0001`, so generating subsequent schema
   diffs must wait until the snapshot chain is regenerated and validated.
 - **The connected Neon production schema is not aligned with the checked-in Drizzle
