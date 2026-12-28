@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { MAX_AD_SPEND_CENTS } from "../pricing";
+import {
+  MAX_AD_SPEND_CENTS,
+  MIN_AD_SPEND_CENTS,
+} from "../pricing";
 import { assertSafeDestinationUrl } from "../security/destination";
 
 const currencySchema = z
@@ -44,7 +47,11 @@ export const createOrderSchema = z.object({
   destination_url: destinationUrlSchema,
   creative_url: creativeUrlSchema,
   targeting_json: z.record(z.string(), z.unknown()),
-  ad_spend_cents: z.number().int().positive().max(MAX_AD_SPEND_CENTS),
+  ad_spend_cents: z
+    .number()
+    .int()
+    .min(MIN_AD_SPEND_CENTS, "Ad spend must be at least $50.00")
+    .max(MAX_AD_SPEND_CENTS),
   currency: currencySchema,
   terms_accepted: z.literal(true),
 });

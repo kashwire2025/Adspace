@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const features = [
   {
     title: "Campaign orders with a fixed price",
-    copy: "Ad spend, commission, gateway fees, and FX buffers are explicit before payment, so there are no surprise line items.",
+    copy: "Ad spend, tiered platform fees, gateway fees, and FX fees are explicit before payment, so there are no surprise line items.",
   },
   {
     title: "Staff permissions that follow the job",

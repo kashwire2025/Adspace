@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | Adspace",
   },
   description:
-    "Adspace is a pay-per-campaign advertising platform with clear spend, commission, and settlement controls.",
+    "Adspace is a pay-per-campaign advertising platform with clear spend, platform fees, and settlement controls.",
   icons: {
     icon: "/icon.svg",
     apple: "/icon-192.png",

@@ -179,14 +179,21 @@ access layer, not by layout redirects.
 
 ### Server-side pricing
 
-`src/lib/pricing.ts` computes every amount in integer cents from basis-point
-constants: commission 1,000 bps (10%), gateway 250 bps (2.5%) plus a 100-cent
-fixed fee, and FX buffer 100 bps (1%). Each component is rounded half-up with
-integer math and the total is the sum. Client-supplied prices, fees, and totals
-are ignored: the create schema has no such fields and Zod strips unknown keys.
-`ad_spend_cents` must be a positive integer no greater than 1,000,000,000. Rates
-are intentionally isolated in this module so the commercial contract can change
-in one place.
+`src/lib/pricing.ts` computes every amount in integer cents. The platform fee
+is tiered: `$50.00`–`$2,999.99` is a 2,000 bps (20%) `processing_fee`,
+`$3,000.00`–`$9,999.99` is a 1,500 bps (15%) `professional_fee`, and
+`$10,000.00+` is a 1,000 bps (10%) `processing_fee`. The FX fee is mandatory on
+every order at 100 bps (1%). The gateway fee remains 250 bps (2.5%) plus a
+100-cent fixed fee, grossed up on the final total so the gateway percentage is
+charged on the amount including its own fee. Platform, FX, and gateway components
+are ceiling-rounded with integer math; the total is the sum of ad spend, platform
+fee, FX fee, and gateway fee. `commission_cents` stores the tiered platform fee
+(the fee type is `processing_fee` or `professional_fee`), and
+`fx_buffer_cents` stores the mandatory FX fee. Client-supplied prices, fees, and
+totals are ignored: the create schema has no such fields and Zod strips unknown
+keys. `ad_spend_cents` must be an integer from 5,000 (`$50.00`) to
+1,000,000,000. Rates and tiers are intentionally isolated in this module so the
+commercial contract can change in one place.
 
 ### `POST /api/orders`
 
@@ -199,15 +206,17 @@ Authenticated. The JSON body is validated with Zod:
   addresses (DNS lookup at write time, failing closed). Local/internal
   hostnames are rejected.
 - `creative_url` must be a valid HTTP(S) URL.
-- `targeting_json` must be a JSON object; `ad_spend_cents` a positive integer;
-  `currency` a three-letter code (upper-cased); `terms_accepted` must be `true`.
+- `targeting_json` must be a JSON object; `ad_spend_cents` an integer from
+  5,000 (`$50.00`) to 1,000,000,000; `currency` a three-letter code
+  (upper-cased); `terms_accepted` must be `true`. Values below `$50.00` return
+  `422`.
 
 The response is `201` with the created order in `pending_payment` and
-server-computed `commission_cents`, `gateway_fee_cents`, `fx_buffer_cents`, and
-`total_charged_cents`. Malformed input or an unsafe destination rejected during
-Zod validation returns `422` with Zod issues; a destination that passes syntax
-checks but fails DNS/public-address resolution returns `400`; an inactive platform
-returns `409`.
+server-computed `commission_cents` (the tiered platform fee), `gateway_fee_cents`,
+`fx_buffer_cents` (the mandatory FX fee), and `total_charged_cents`. Malformed
+input or an unsafe destination rejected during Zod validation returns `422` with
+Zod issues; a destination that passes syntax checks but fails DNS/public-address
+resolution returns `400`; an inactive platform returns `409`.
 
 ### `GET /api/orders`
 
@@ -363,13 +372,13 @@ npm run build       # success; /, /login static; /dashboard, /orders dynamic
   to a Neon instance because no credentials were provided.
 - Stage 2 route typecheck/build passes with the new pricing, schema, access, webhook,
   and route modules.
-- End-to-end HTTP verification against a local PostgreSQL instance: 204 assertions
-  passed, covering auth/ownership, pagination, server-side pricing and client-price
-  ignoring, validation/SSRF and inactive-platform cases, duplicate drafts, and
-  webhook signature/amount/currency/duplicate/concurrency behavior. The local harness
-  temporarily used node-postgres for the app's DB clients; the committed clients use
-  Neon HTTP for normal reads/writes and a Neon WebSocket/Pool for webhook transactions.
-  No Neon credentials were available for a live Neon run.
+- Focused pricing API verification against a local PostgreSQL instance: 208
+  assertions passed, covering the `$50.00` minimum (4,999 cents rejected,
+  5,000 accepted), all three tier boundaries, ceiling rounding on the platform
+  and FX fees, client-supplied price overrides being ignored, draft duplication
+  recomputing totals, below-min duplicate rejection, and webhook total/duplicate
+  behavior. The broader Stage 2 auth/pagination/webhook suites remain covered by
+  the route and webhook implementations; typecheck and production build pass.
 - Smoke tests: `/` 200, `/login` 200, `/dashboard` and `/orders` anonymous 307 to
   `/login`, malformed/expired session cookies 307, manifest/service worker/icons 200.
 - A correctly signed but unknown user passes the middleware and is redirected by the

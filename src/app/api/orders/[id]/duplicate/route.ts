@@ -4,7 +4,10 @@ import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
 import { canCloneOrder, isUuid } from "@/lib/api/orders-access";
-import { calculatePricing } from "@/lib/pricing";
+import {
+  calculatePricing,
+  MIN_AD_SPEND_CENTS,
+} from "@/lib/pricing";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 
 export const runtime = "nodejs";
@@ -48,6 +51,13 @@ export async function POST(
       return errorResponse("Forbidden", 403);
     }
 
+    if (source.adSpendCents < MIN_AD_SPEND_CENTS) {
+      return errorResponse(
+        "Ad spend is below the $50.00 minimum",
+        422,
+      );
+    }
+
     const pricing = calculatePricing(source.adSpendCents);
 
     const [created] = await getDb()
@@ -60,9 +70,9 @@ export async function POST(
         targetingJson: source.targetingJson,
         creativeUrl: source.creativeUrl,
         adSpendCents: source.adSpendCents,
-        commissionCents: pricing.commissionCents,
+        commissionCents: pricing.platformFeeCents,
         gatewayFeeCents: pricing.gatewayFeeCents,
-        fxBufferCents: pricing.fxBufferCents,
+        fxBufferCents: pricing.fxFeeCents,
         totalChargedCents: pricing.totalChargedCents,
         currency: source.currency,
         termsAcceptedAt: new Date(),
