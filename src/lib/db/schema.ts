@@ -17,6 +17,7 @@ export const userRoleEnum = pgEnum("user_role", ["owner", "admin", "staff", "use
 export const userStatusEnum = pgEnum("user_status", ["active", "suspended", "deleted"]);
 
 export const orderStatusEnum = pgEnum("order_status", [
+  "draft",
   "pending_payment",
   "paid",
   "in_review",

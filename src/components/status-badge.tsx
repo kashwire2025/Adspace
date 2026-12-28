@@ -2,6 +2,7 @@ import type { OrderStatus } from "@/lib/db/schema";
 import { ORDER_STATUS_LABELS } from "@/lib/labels";
 
 const styles: Record<OrderStatus, string> = {
+  draft: "bg-slate-50 text-slate-700 ring-slate-200",
   pending_payment: "bg-amber-50 text-amber-800 ring-amber-200",
   paid: "bg-sky-50 text-sky-800 ring-sky-200",
   in_review: "bg-violet-50 text-violet-800 ring-violet-200",

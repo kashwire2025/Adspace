@@ -1,11 +1,14 @@
-# Adspace — Stage 1
+# Adspace
 
-Pay-per-campaign advertising PWA scaffold built with Next.js (App Router), strict
+Pay-per-campaign advertising PWA built with Next.js (App Router), strict
 TypeScript, Tailwind CSS, Drizzle ORM, and Neon PostgreSQL.
 
-Stage 1 includes the database schema, SQL migration, bootstrap seed, auth/session
-helpers, PWA manifest/service worker, app shell, and protected login/dashboard/orders
-routes with loading skeletons.
+Stage 1 includes the database schema, SQL migrations, bootstrap seed,
+auth/session helpers, PWA manifest/service worker, app shell, and protected
+login/dashboard/orders routes with loading skeletons. Stage 2 adds authenticated
+order creation with server-side pricing, paginated order reads with ownership
+checks, order duplication into a draft, and an HMAC-verified payment webhook
+that atomically records a payment and moves an order to `paid`.
 
 ## Quick start
 
@@ -26,7 +29,7 @@ Then:
 
 ```bash
 npm install
-npm run db:migrate   # apply drizzle/0000_gray_lifeguard.sql to Neon
+npm run db:migrate   # apply drizzle/0000 and 0001 migrations to Neon
 npm run db:seed      # create/refresh the owner + active platform configs
 npm run dev
 ```
@@ -62,8 +65,10 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ├── drizzle.config.ts
 ├── drizzle/
 │   ├── 0000_gray_lifeguard.sql
+│   ├── 0001_futuristic_mister_sinister.sql
 │   └── meta/
 │       ├── 0000_snapshot.json
+│       ├── 0001_snapshot.json
 │       └── _journal.json
 ├── next.config.ts
 ├── package.json
@@ -89,6 +94,13 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │   │   │   └── orders/
 │   │   │       ├── loading.tsx
 │   │   │       └── page.tsx
+│   │   ├── api/
+│   │   │   ├── orders/
+│   │   │   │   ├── route.ts
+│   │   │   │   └── [id]/
+│   │   │   │       ├── route.ts
+│   │   │   │       └── duplicate/route.ts
+│   │   │   └── webhooks/payments/route.ts
 │   │   ├── login/
 │   │   │   ├── actions.ts
 │   │   │   ├── loading.tsx
@@ -113,6 +125,9 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │   │   └── status-badge.tsx
 │   └── lib/
 │       ├── actions/auth.ts
+│       ├── api/
+│       │   ├── http.ts
+│       │   └── orders-access.ts
 │       ├── auth/
 │       │   ├── password.ts
 │       │   ├── session-token.ts
@@ -120,10 +135,15 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │       ├── db/
 │       │   ├── client.ts
 │       │   ├── env.ts
-│       │   └── schema.ts
+│       │   ├── schema.ts
+│       │   └── transaction-client.ts
 │       ├── env.ts
 │       ├── labels.ts
-│       └── utils.ts
+│       ├── pricing.ts
+│       ├── schemas/order.ts
+│       ├── security/destination.ts
+│       ├── utils.ts
+│       └── webhooks/payments.ts
 ├── middleware.ts
 └── tsconfig.json
 ```
@@ -131,9 +151,10 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ## Data model
 
 PostgreSQL enums: `user_role` (`owner`, `admin`, `staff`, `user`),
-`user_status` (`active`, `suspended`, `deleted`), `order_status` (all eight states
-from the spec), and `allowed_task` (`review_orders`, `launch_campaigns`,
-`settle_refunds`).
+`user_status` (`active`, `suspended`, `deleted`), `order_status` (`draft`,
+`pending_payment`, `paid`, `in_review`, `live`, `rejected`,
+`paused_pending_settlement`, `refunded`, `partially_refunded`), and
+`allowed_task` (`review_orders`, `launch_campaigns`, `settle_refunds`).
 
 | Table | Notes |
 | --- | --- |
@@ -148,12 +169,129 @@ Financial rows intentionally use `ON DELETE RESTRICT`; users soft-delete via
 status/deleted_at. Staff assignments cascade with the user. `orders.updated_at`
 and `platform_configs.updated_at` are app-level `$onUpdate` timestamps.
 
+## Stage 2 API
+
+All route handlers run on the Node runtime, are force-dynamic, and return JSON
+with `Cache-Control: no-store`. Authentication uses the same httpOnly session
+cookie; `requireUserApi()` returns `401` when the session is missing, invalid,
+inactive, or stale. Per-endpoint ownership/authorization is checked in the data
+access layer, not by layout redirects.
+
+### Server-side pricing
+
+`src/lib/pricing.ts` computes every amount in integer cents from basis-point
+constants: commission 1,000 bps (10%), gateway 250 bps (2.5%) plus a 100-cent
+fixed fee, and FX buffer 100 bps (1%). Each component is rounded half-up with
+integer math and the total is the sum. Client-supplied prices, fees, and totals
+are ignored: the create schema has no such fields and Zod strips unknown keys.
+`ad_spend_cents` must be a positive integer no greater than 1,000,000,000. Rates
+are intentionally isolated in this module so the commercial contract can change
+in one place.
+
+### `POST /api/orders`
+
+Authenticated. The JSON body is validated with Zod:
+
+- `platform_key` must exist; an inactive `platform_configs.is_active = false`
+  returns `409`.
+- `destination_url` must be HTTPS, must not contain credentials, must not be a
+  localhost/private/reserved IP literal, and must resolve to only public
+  addresses (DNS lookup at write time, failing closed). Local/internal
+  hostnames are rejected.
+- `creative_url` must be a valid HTTP(S) URL.
+- `targeting_json` must be a JSON object; `ad_spend_cents` a positive integer;
+  `currency` a three-letter code (upper-cased); `terms_accepted` must be `true`.
+
+The response is `201` with the created order in `pending_payment` and
+server-computed `commission_cents`, `gateway_fee_cents`, `fx_buffer_cents`, and
+`total_charged_cents`. Malformed input or an unsafe destination rejected during
+Zod validation returns `422` with Zod issues; a destination that passes syntax
+checks but fails DNS/public-address resolution returns `400`; an inactive platform
+returns `409`.
+
+### `GET /api/orders`
+
+Supports cursor pagination with `limit` (1-100, default 20) and an opaque
+base64url `cursor` containing `{ createdAt, id }`. Results are newest first with
+a `(created_at, id)` tie-breaker; one extra row is fetched to compute `hasMore`.
+Response: `{ items, nextCursor, hasMore, limit }`.
+
+Authorization: a `user` sees only their orders; staff with `review_orders` see
+all orders, while other staff see only orders assigned to them; owners/admins
+see all. Invalid query parameters return `422`, and an invalid cursor returns
+`400`.
+
+### `GET /api/orders/[id]`
+
+Returns the order when the caller owns it, is an owner/admin, is the assigned
+staff member, or has the `review_orders` task. Missing or malformed IDs return
+`404`; an existing order the caller may not access returns `403`.
+
+### `POST /api/orders/[id]/duplicate`
+
+Creates a new `draft` owned by the caller, copying the source platform,
+destination URL, creative URL, targeting JSON, currency, and ad spend. Pricing
+and the total are recomputed server-side; no monetary fields are accepted in
+the request. The source must exist and be clonable: the caller owns it, is an
+owner/admin, or is assigned staff with the `launch_campaigns` task. Returns
+`201` with the new draft.
+
+### `POST /api/webhooks/payments`
+
+This endpoint verifies the raw request body, never parsed JSON or frontend query
+parameters. It looks for an HMAC-SHA-256 signature in `x-payment-signature`
+(fallbacks: `x-webhook-signature`, `x-adspace-signature`, `signature`), accepting
+an optional `sha256=`/`v1=` prefix and hex or base64 encoding, and compares it
+with `PAYMENT_WEBHOOK_SECRET` using `crypto.timingSafeEqual`. A missing or
+invalid signature returns `401`.
+
+Expected JSON:
+
+```json
+{
+  "gateway_ref": "gw_123",
+  "order_id": "018f...",
+  "amount_paid_cents": 12345,
+  "currency": "USD",
+  "raw_status": "paid"
+}
+```
+
+Common camelCase aliases (`orderId`, `amountPaidCents`, `rawStatus`, `gatewayRef`)
+are accepted. Handler behavior:
+
+- Non-success statuses return `200` with `ignored: true` and do not touch the
+  database.
+- Inside a transaction, the order row is locked. A `gateway_ref` already used
+  for the same order/amount/currency is a duplicate and returns `200` without a
+  second launch; a reference used for a different payment returns `409`.
+- `amount_paid_cents` must equal `orders.total_charged_cents` and `currency`
+  must equal `orders.currency`; otherwise the transaction rolls back and the
+  endpoint returns `400`.
+- A new `payments` row is inserted with the unique `gateway_ref`, and the order
+  transitions `pending_payment` → `paid` in the same transaction. Both writes
+  commit together.
+- Missing order: `404`. Non-pending order: `409`. Invalid payload: `422`.
+  Successful processing: `200` with `{ success, orderId, duplicate, paid,
+  ignored }`.
+
+### Draft state
+
+Duplicates are created with `status = 'draft'` (migration `0001`). Drafts are
+not payable and cannot be moved to `paid` by a payment webhook; a later checkout
+flow must explicitly move a draft to `pending_payment` before accepting payment.
+
 ## Migration and seed
 
-- Migration: `drizzle/0000_gray_lifeguard.sql` — 6 tables, 4 enums, 12 secondary
-  indexes, CHECK constraints, and all foreign keys. It was executed successfully
-  against an embedded PostgreSQL-compatible engine to validate the SQL. It has not
-  been applied to a Neon instance because no credentials were provided.
+- Migrations:
+  - `drizzle/0000_gray_lifeguard.sql` — baseline six tables, four enums, 12
+    secondary indexes, CHECK constraints, and all foreign keys.
+  - `drizzle/0001_futuristic_mister_sinister.sql` — adds the `draft` value to
+    `order_status` for duplicated drafts.
+- Both were generated with drizzle-kit. `0000` was executed successfully against
+  an embedded PostgreSQL-compatible engine to validate the SQL. `0001` has not
+  been applied to a Neon instance because no credentials were provided; run
+  `npm run db:migrate` to apply pending migrations in order.
 - Seed (`scripts/seed.ts`) is idempotent:
   - Upserts one `owner` user from `SEED_OWNER_*` and resets its password on every
     run (and resets `token_version` to 1, invalidating sessions).
@@ -179,12 +317,12 @@ and `platform_configs.updated_at` are app-level `$onUpdate` timestamps.
   invalid-credentials errors, and open-redirect-safe `next` handling.
 - `src/lib/actions/auth.ts` — logout action.
 - `bumpTokenVersion(userId)` increments `token_version`, immediately invalidating
-  existing sessions; wire it into password reset/role changes in Stage 2.
-- `requireUserApi()` is provided for future Route Handlers (401 JSON).
+  existing sessions; wire it into password reset/role changes in a later stage.
+- `requireUserApi()` is used by the Stage 2 route handlers to return `401` JSON.
 
 Server Actions are same-origin via Next's built-in checks; `SameSite=Lax` adds
-defense in depth. Rate limiting, email verification, and password reset flows are
-Stage 2.
+defense in depth. Rate limiting, email verification, and password reset remain
+out of scope.
 
 ## PWA and performance shell
 
@@ -209,8 +347,9 @@ Stage 2.
 - Client-safe: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_NAME`,
   `NEXT_PUBLIC_SUPPORT_URL` (non-secret public configuration).
 
-`SESSION_SECRET` is used to sign cookies; payment and ad tokens are not read by
-Stage 1 code but are reserved for Stage 2 webhook/gateway/ad API integrations.
+`SESSION_SECRET` is used to sign cookies. `PAYMENT_WEBHOOK_SECRET` is read by
+`POST /api/webhooks/payments` to verify gateway signatures; `PAYMENT_GATEWAY_SECRET`
+and `AD_API_TOKEN` remain reserved for gateway/ad API integrations.
 
 ## Verification performed
 
@@ -219,8 +358,18 @@ npm run typecheck   # 0 errors
 npm run build       # success; /, /login static; /dashboard, /orders dynamic
 ```
 
-- The migration SQL was executed against an embedded PostgreSQL-compatible engine
-  with all six tables created.
+- Both migration files were applied to an embedded PostgreSQL instance (0000 created
+  the six tables; 0001 added `draft` to `order_status`). They have not been applied
+  to a Neon instance because no credentials were provided.
+- Stage 2 route typecheck/build passes with the new pricing, schema, access, webhook,
+  and route modules.
+- End-to-end HTTP verification against a local PostgreSQL instance: 204 assertions
+  passed, covering auth/ownership, pagination, server-side pricing and client-price
+  ignoring, validation/SSRF and inactive-platform cases, duplicate drafts, and
+  webhook signature/amount/currency/duplicate/concurrency behavior. The local harness
+  temporarily used node-postgres for the app's DB clients; the committed clients use
+  Neon HTTP for normal reads/writes and a Neon WebSocket/Pool for webhook transactions.
+  No Neon credentials were available for a live Neon run.
 - Smoke tests: `/` 200, `/login` 200, `/dashboard` and `/orders` anonymous 307 to
   `/login`, malformed/expired session cookies 307, manifest/service worker/icons 200.
 - A correctly signed but unknown user passes the middleware and is redirected by the
@@ -229,11 +378,13 @@ npm run build       # success; /, /login static; /dashboard, /orders dynamic
 - Seed validation was tested (missing/short password fails clearly); the DB write
   path reached the insert and failed only against the intentionally unavailable
   local PostgreSQL endpoint.
-- End-to-end login against Neon was not run because no credentials were available.
+- End-to-end order/webhook flows against Neon were not run because no credentials
+  were available; the webhook path is covered by the atomic transaction and unique
+  `gateway_ref` design and should be smoke-tested against a staging Neon database.
 
-## Deliberately not in Stage 1
+## Not implemented yet
 
-Order creation, payment gateway integration/webhook verification, staff assignment
-management screens, audit-log writes, rate limiting, email verification, and
-password reset are Stage 2. The schema, auth helpers, and migration are ready for
-them.
+Checkout UI, payment-gateway charge/capture API calls, staff assignment management
+screens, audit-log writes for these routes, rate limiting, email verification, and
+password reset are still out of scope. The order, pricing, access, webhook, and
+draft-migration pieces above are implemented.

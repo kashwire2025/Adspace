@@ -8,6 +8,13 @@
       "when": 1798453175327,
       "tag": "0000_gray_lifeguard",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798454228471,
+      "tag": "0001_futuristic_mister_sinister",
+      "breakpoints": true
     }
   ]
 }

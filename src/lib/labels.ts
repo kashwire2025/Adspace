@@ -1,6 +1,7 @@
 import type { OrderStatus } from "./db/schema";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  draft: "Draft",
   pending_payment: "Pending payment",
   paid: "Paid",
   in_review: "In review",

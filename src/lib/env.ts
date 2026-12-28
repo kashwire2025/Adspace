@@ -10,3 +10,11 @@ export function getSessionSecret(): string {
   }
   return secret;
 }
+
+export function getPaymentWebhookSecret(): string {
+  const secret = process.env.PAYMENT_WEBHOOK_SECRET?.trim();
+  if (!secret) {
+    throw new Error("Missing required environment variable: PAYMENT_WEBHOOK_SECRET.");
+  }
+  return secret;
+}

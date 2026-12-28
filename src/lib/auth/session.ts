@@ -176,16 +176,16 @@ export function requireRole(user: AuthUser, minimum: UserRole): AuthUser {
  * Staff permissions are enforced through staff_assignments. Owners/admins are
  * privileged; staff must have an unlocked assignment containing the task.
  */
-export async function assertStaffTask(
+export async function hasStaffTask(
   user: AuthUser,
   task: AllowedTask,
-): Promise<AuthUser> {
+): Promise<boolean> {
   if (user.role === "owner" || user.role === "admin") {
-    return user;
+    return true;
   }
 
   if (user.role !== "staff") {
-    throw new AuthorizationError("Your role does not allow this action.");
+    return false;
   }
 
   const assignments = await getDb()
@@ -196,14 +196,18 @@ export async function assertStaffTask(
     .from(staffAssignments)
     .where(eq(staffAssignments.userId, user.id));
 
-  const permitted = assignments.some(
+  return assignments.some(
     (assignment) => !assignment.locked && assignment.allowedTasks.includes(task),
   );
+}
 
-  if (!permitted) {
+export async function assertStaffTask(
+  user: AuthUser,
+  task: AllowedTask,
+): Promise<AuthUser> {
+  if (!(await hasStaffTask(user, task))) {
     throw new AuthorizationError("You do not have permission to perform this action.");
   }
-
   return user;
 }
 
