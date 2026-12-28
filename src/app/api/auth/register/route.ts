@@ -16,7 +16,6 @@ const registrationSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(12).max(128),
-  termsAccepted: z.literal(true),
 });
 
 function escapeHtml(value: string): string {
@@ -48,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const parsed = registrationSchema.safeParse(body);
   if (!parsed.success) {
-    return errorResponse("Enter a valid name, email, password of at least 12 characters, and accept the terms.", 422);
+    return errorResponse("Enter a valid name, email, and password of at least 12 characters.", 422);
   }
 
   const forwardedIp = request.headers.get("cf-connecting-ip")
