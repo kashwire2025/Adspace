@@ -76,7 +76,7 @@ export async function processPaymentWebhook(
 
   const db = getWebhookDb();
 
-  return db.transaction(async (tx) => {
+  const transactionResult = await db.transaction(async (tx) => {
     const [order] = await tx
       .select()
       .from(orders)
@@ -118,11 +118,14 @@ export async function processPaymentWebhook(
     if (existingPayment) {
       if (isSamePayment(existingPayment)) {
         return {
-          success: true,
-          orderId: order.id,
-          duplicate: true,
-          paid: true,
-          ignored: false,
+          kind: "success" as const,
+          value: {
+            success: true,
+            orderId: order.id,
+            duplicate: true,
+            paid: true,
+            ignored: false,
+          },
         };
       }
 
@@ -140,25 +143,19 @@ export async function processPaymentWebhook(
       payload.amount_paid_cents !== order.totalChargedCents ||
       payload.currency !== order.currency
     ) {
-      const since = new Date(Date.now() - 60000);
-      const recent = await tx.select({ id: auditLogs.id }).from(auditLogs).where(and(eq(auditLogs.targetId, order.id), eq(auditLogs.action, "webhook_amount_mismatch"), gte(auditLogs.createdAt, since))).limit(1);
-      if (recent.length === 0) {
-        await tx.insert(auditLogs).values({
-        actorId: null,
-        actorRoleSnapshot: "system",
-        targetType: "order",
-        targetId: order.id,
-        action: "webhook_amount_mismatch",
-        metadataJson: {
+      // Return a sentinel so the transaction commits before the audit record is
+      // written. Throwing here would roll back the audit insert along with it.
+      return {
+        kind: "amount_mismatch" as const,
+        orderId: order.id,
+        metadata: {
           gateway_ref: payload.gateway_ref,
           expected_amount: order.totalChargedCents,
           received_amount: payload.amount_paid_cents,
           expected_currency: order.currency,
           received_currency: payload.currency,
         },
-      });
-      }
-      throw new WebhookHttpError("Payment amount or currency does not match order", 409);
+      };
     }
 
     const inserted = await tx
@@ -215,11 +212,42 @@ export async function processPaymentWebhook(
     }
 
     return {
-      success: true,
-      orderId: order.id,
-      duplicate: false,
-      paid: true,
-      ignored: false,
+      kind: "success" as const,
+      value: {
+        success: true,
+        orderId: order.id,
+        duplicate: false,
+        paid: true,
+        ignored: false,
+      },
     };
   });
+
+  if (transactionResult.kind === "amount_mismatch") {
+    const since = new Date(Date.now() - 60000);
+    const recent = await db
+      .select({ id: auditLogs.id })
+      .from(auditLogs)
+      .where(and(
+        eq(auditLogs.targetId, transactionResult.orderId),
+        eq(auditLogs.action, "webhook_amount_mismatch"),
+        gte(auditLogs.createdAt, since),
+      ))
+      .limit(1);
+
+    if (recent.length === 0) {
+      await db.insert(auditLogs).values({
+        actorId: null,
+        actorRoleSnapshot: "system",
+        targetType: "order",
+        targetId: transactionResult.orderId,
+        action: "webhook_amount_mismatch",
+        metadataJson: transactionResult.metadata,
+      });
+    }
+
+    throw new WebhookHttpError("Payment amount or currency does not match order", 409);
+  }
+
+  return transactionResult.value;
 }
