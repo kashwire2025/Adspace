@@ -58,3 +58,37 @@ export async function isLoginAttemptAllowed(
     return process.env.NODE_ENV !== "production";
   }
 }
+
+
+type ContactRateLimitEnv = {
+  CONTACT_IP_LIMITER?: RateLimitBinding;
+  CONTACT_EMAIL_LIMITER?: RateLimitBinding;
+};
+
+/** Separate limits prevent contact-form traffic from consuming login budgets. */
+export async function isContactSubmissionAllowed(email: string, clientIp: string): Promise<boolean> {
+  let env: ContactRateLimitEnv;
+  try {
+    env = getCloudflareContext().env as unknown as ContactRateLimitEnv;
+  } catch (error) {
+    if (process.env.NODE_ENV !== "production") return true;
+    console.error("Contact rate limiter context unavailable", error);
+    return false;
+  }
+
+  if (!env.CONTACT_IP_LIMITER || !env.CONTACT_EMAIL_LIMITER) {
+    console.error("Contact rate limiter bindings are not configured");
+    return process.env.NODE_ENV !== "production";
+  }
+
+  try {
+    const [ipResult, emailResult] = await Promise.all([
+      env.CONTACT_IP_LIMITER.limit({ key: digest(clientIp) }),
+      env.CONTACT_EMAIL_LIMITER.limit({ key: digest(email) }),
+    ]);
+    return ipResult.success && emailResult.success;
+  } catch (error) {
+    console.error("Contact rate limiter request failed", error);
+    return process.env.NODE_ENV !== "production";
+  }
+}
