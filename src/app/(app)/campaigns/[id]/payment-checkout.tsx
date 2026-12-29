@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 
 type PaymentQuote = {
-  authorization_url: string;
+  authorization_url?: string;
+  transfer?: { accountName: string; accountNumber: string; bankName: string; expiresAt: string };
   reference: string;
   amount: number;
   currency: "USD" | "NGN";
@@ -45,7 +46,8 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
         }),
       });
       const payload = await response.json().catch(() => ({})) as Partial<PaymentQuote> & { error?: string };
-      if (!response.ok || !payload.authorization_url || !payload.reference) {
+      const paymentDetailsPresent = method === "bank_transfer" ? Boolean(payload.transfer?.accountNumber) : Boolean(payload.authorization_url);
+      if (!response.ok || !paymentDetailsPresent || !payload.reference) {
         idempotencyKey.current = null;
         throw new Error(payload.error || "Unable to prepare this payment.");
       }
@@ -110,9 +112,22 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
           <div className="flex justify-between gap-3"><span>Adspace FX fee</span><span>{money(quote.fx_fee, quote.currency)}</span></div>
           <div className="flex justify-between gap-3"><span>Paystack transaction fee</span><span>{money(quote.gateway_fee, quote.currency)}</span></div>
           <div className="flex justify-between gap-3 border-t border-navy-200 pt-2 font-semibold text-navy-950"><span>Total payable to Adspace</span><span>{money(quote.amount, quote.currency)}</span></div>
-          <button type="button" onClick={() => window.location.assign(quote.authorization_url)} className="mt-2 w-full rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-900">
-            Continue to secure Paystack checkout
-          </button>
+          {quote.transfer ? (
+            <div className="mt-3 rounded-xl border border-navy-200 bg-white p-4 space-y-3">
+              <p className="font-semibold text-navy-950">Transfer to this temporary account</p>
+              <p className="text-xs text-navy-700/70">This account is reserved for this campaign order only. Transfer the exact amount shown above before the account expires.</p>
+              <div className="flex justify-between gap-3 text-sm"><span>Bank</span><strong>{quote.transfer.bankName}</strong></div>
+              <div className="flex justify-between gap-3 text-sm"><span>Account name</span><strong className="text-right">{quote.transfer.accountName}</strong></div>
+              <div className="flex items-center justify-between gap-3 text-sm"><span>Account number</span><strong className="font-mono text-base">{quote.transfer.accountNumber}</strong></div>
+              <button type="button" onClick={() => navigator.clipboard.writeText(quote.transfer!.accountNumber)} className="w-full rounded-lg border border-navy-200 px-3 py-2 text-sm font-medium text-navy-950">Copy account number</button>
+              <p className="text-xs text-navy-700/70">Expires: {new Date(quote.transfer.expiresAt).toLocaleString()}</p>
+              <p className="text-xs text-navy-700/70">Your order will be marked paid only after Paystack confirms this transfer. Do not reuse this account for another order.</p>
+            </div>
+          ) : (
+            <button type="button" onClick={() => window.location.assign(quote.authorization_url!)} className="mt-2 w-full rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white hover:bg-navy-900">
+              Continue to secure Paystack checkout
+            </button>
+          )}
           <p className="text-xs text-navy-700/60">Payment reference: {quote.reference}</p>
         </div>
       ) : (
