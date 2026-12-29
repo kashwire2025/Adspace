@@ -82,6 +82,15 @@ export function PricingCalculator() {
             <span className="font-semibold text-navy-950">Estimated Adspace fees</span>
             <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
           </div>
+          <div className="mt-4 rounded-xl bg-mist-50 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <span className="font-semibold text-navy-950">Total estimated campaign cost</span>
+              <span className="text-xl font-semibold tracking-tight text-navy-950">{dollars(cents + quote.totalChargedCents)}</span>
+            </div>
+            <p className="mt-2 text-xs text-navy-700/70">
+              Includes the advertising budget and estimated Adspace fees. The advertising budget is paid separately to the selected ad platform; only Adspace fees are payable to Adspace. Applicable FX and Paystack fees are confirmed at checkout.
+            </p>
+          </div>
         </div>
       ) : (
         <p className="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
