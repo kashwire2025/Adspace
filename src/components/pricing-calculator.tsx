@@ -78,18 +78,23 @@ export function PricingCalculator() {
               <span>Paystack fee</span><span>Calculated at checkout</span>
             </div>
           </div>
-          <div className="mt-5 flex items-center justify-between border-t border-navy-100 pt-5">
-            <span className="font-semibold text-navy-950">Estimated Adspace fees</span>
-            <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
-          </div>
-          <div className="mt-4 rounded-xl bg-mist-50 p-4">
+          <div className="mt-5 space-y-3 border-t border-navy-100 pt-5">
             <div className="flex items-center justify-between gap-4">
-              <span className="font-semibold text-navy-950">Total estimated campaign cost</span>
-              <span className="text-xl font-semibold tracking-tight text-navy-950">{dollars(cents + quote.totalChargedCents)}</span>
+              <span className="font-semibold text-navy-950">Total payable to Adspace</span>
+              <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
             </div>
-            <p className="mt-2 text-xs text-navy-700/70">
-              Includes the advertising budget and estimated Adspace fees. The advertising budget is paid separately to the selected ad platform; only Adspace fees are payable to Adspace. Applicable FX and Paystack fees are confirmed at checkout.
+            <p className="text-xs text-navy-700/70">
+              Before any applicable US$1 FX fee and Paystack payment fee, which are confirmed at checkout.
             </p>
+            <div className="rounded-xl bg-mist-50 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-semibold text-navy-950">Total campaign cost</span>
+                <span className="text-xl font-semibold tracking-tight text-navy-950">{dollars(cents + quote.totalChargedCents)}</span>
+              </div>
+              <p className="mt-2 text-xs text-navy-700/70">
+                Advertising budget plus Adspace fees. The advertising budget is paid separately to the selected advertising platform and is not collected by Adspace.
+              </p>
+            </div>
           </div>
         </div>
       ) : (
