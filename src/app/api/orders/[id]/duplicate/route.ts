@@ -71,7 +71,7 @@ export async function POST(
         creativeUrl: source.creativeUrl,
         adSpendCents: source.adSpendCents,
         commissionCents: pricing.platformFeeCents,
-        gatewayFeeCents: pricing.gatewayFeeCents,
+        gatewayFeeCents: 0,
         fxBufferCents: pricing.fxFeeCents,
         totalChargedCents: pricing.totalChargedCents,
         currency: source.currency,
