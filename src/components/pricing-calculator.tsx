@@ -72,7 +72,7 @@ export function PricingCalculator() {
               <span>{dollars(quote.platformFeeCents)}</span>
             </div>
             <div className="flex justify-between gap-4 text-navy-700">
-              <span>Adspace FX fee (flat US$1)</span><span>{dollars(quote.fxFeeCents)}</span>
+              <span>Adspace FX fee</span><span>US$1 only for NGN checkout</span>
             </div>
             <div className="flex justify-between gap-4 text-navy-700">
               <span>Paystack fee</span><span>Calculated at checkout</span>
@@ -83,7 +83,7 @@ export function PricingCalculator() {
             <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-navy-700/60">
-            Advertising budget is paid separately to the ad platform. Paystack charges depend on the selected payment method and are shown at checkout.
+            Advertising budget is paid separately to the ad platform. The US$1 FX fee applies only to non-USD checkout. Paystack charges depend on the selected payment method and are shown at checkout.
           </p>
         </div>
       ) : (
