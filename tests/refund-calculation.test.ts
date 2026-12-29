@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calculateRefundAmounts } from "../src/lib/settlement/refund";
+import { calculateRefundAmounts } from "../src/lib/settlement/refund-calculation";
 
 test("Adspace never refunds the external advertising budget", () => {
   const result = calculateRefundAmounts({
