@@ -7,6 +7,7 @@ import { orders, paymentAttempts } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import {
   calculatePaystackCustomerFee,
+  createPaystackTransferCharge,
   getUsdToNgnRate,
   initializePaystackTransaction,
   makePaystackReference,
@@ -60,7 +61,8 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     const lockedRate = Number(attempt.fxRate ?? "1");
     const fxFee = attempt.currency === "USD" ? 0 : Math.round(PRICING_RATES.fxFeeCents * lockedRate);
     return {
-      authorization_url: attempt.checkoutUrl,
+      authorization_url: attempt.checkoutUrl || undefined,
+      transfer: attempt.transferDetails ?? undefined,
       reference: attempt.providerRef,
       amount: attempt.amountMinor,
       currency: attempt.currency,
@@ -80,7 +82,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     if (existing.orderId !== order.id || existing.method !== method || existing.currency !== currency) {
       return errorResponse("This idempotency key was already used for a different payment selection.", 409);
     }
-    if (existing.status === "initialized" && existing.checkoutUrl) {
+    if (existing.status === "initialized" && (existing.method === "bank_transfer" ? Boolean(existing.transferDetails) : Boolean(existing.checkoutUrl))) {
       return jsonResponse(formatAttemptQuote(existing));
     }
     return errorResponse("A payment attempt with this key is already being processed or has failed. Create a new attempt.", 409);
@@ -93,7 +95,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     .orderBy(desc(paymentAttempts.createdAt))
     .limit(1);
   if (activeAttempt) {
-    if (activeAttempt.status === "initialized" && activeAttempt.checkoutUrl) {
+    if (activeAttempt.status === "initialized" && (activeAttempt.method === "bank_transfer" ? Boolean(activeAttempt.transferDetails) : Boolean(activeAttempt.checkoutUrl))) {
       return jsonResponse(formatAttemptQuote(activeAttempt));
     }
     return errorResponse("A payment session is already being prepared for this order. Please retry shortly.", 409);
@@ -147,6 +149,31 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       checkoutUrl: "",
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
     });
+
+    if (method === "bank_transfer") {
+      const charge = await createPaystackTransferCharge({ email: user.email, amountMinor, reference, orderId: order.id, attemptId });
+      await db.update(paymentAttempts).set({
+        checkoutUrl: "",
+        transferDetails: charge.transfer,
+        status: "initialized",
+        expiresAt: new Date(charge.transfer.expiresAt),
+        updatedAt: new Date(),
+      }).where(eq(paymentAttempts.id, attemptId));
+      return jsonResponse({
+        transfer: charge.transfer,
+        reference: charge.reference,
+        amount: amountMinor,
+        currency,
+        method,
+        gateway_fee: gatewayFeeMinor,
+        service_fee: serviceAmountMinor,
+        platform_fee: platformFeeMinor,
+        fx_fee: fxFeeMinor,
+        fx_rate: fxRate,
+        fx_rate_source: fxRateSource,
+        fx_quoted_at: fxQuotedAt?.toISOString() ?? null,
+      }, 201);
+    }
 
     const checkout = await initializePaystackTransaction({
       email: user.email,
