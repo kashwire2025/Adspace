@@ -11,6 +11,7 @@ const styles: Record<OrderStatus, string> = {
   paused_pending_settlement: "bg-amber-50 text-amber-800 ring-amber-200",
   refunded: "bg-navy-50 text-navy-700 ring-navy-200",
   partially_refunded: "bg-indigo-50 text-indigo-800 ring-indigo-200",
+  settled: "bg-slate-50 text-slate-700 ring-slate-200",
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
