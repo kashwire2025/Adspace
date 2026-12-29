@@ -18,8 +18,8 @@ export async function POST(request: Request): Promise<Response> {
   const rawBody = await request.text();
   if (rawBody.length > 64 * 1024) return errorResponse("Webhook body too large", 413);
 
-  const signature = request.headers.get("paystack-signature");
-  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
+  const signature = request.headers.get("x-paystack-signature");
+  const webhookSecret = process.env.PAYSTACK_SECRET_KEY?.trim();
   if (!signature || !webhookSecret || !verifyPaystackWebhookSignature(rawBody, signature, webhookSecret)) {
     return errorResponse("Invalid Paystack webhook signature", 401);
   }
@@ -31,9 +31,31 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse("Invalid webhook JSON", 400);
   }
 
-  if (event.event !== "charge.success") return jsonResponse({ received: true, ignored: true });
   const reference = event.data?.reference;
   if (!reference || reference.length > 255) return errorResponse("Missing transaction reference", 400);
+
+  if (event.event === "bank.transfer.rejected") {
+    try {
+      const db = getWebhookDb();
+      const [attempt] = await db.select({ id: paymentAttempts.id, orderId: paymentAttempts.orderId })
+        .from(paymentAttempts).where(and(eq(paymentAttempts.providerRef, reference), eq(paymentAttempts.provider, "paystack"))).limit(1);
+      if (!attempt) return jsonResponse({ received: true, ignored: true });
+      const changed = await db.update(paymentAttempts).set({ status: "failed", updatedAt: new Date() })
+        .where(and(eq(paymentAttempts.id, attempt.id), eq(paymentAttempts.status, "initialized"))).returning({ id: paymentAttempts.id });
+      if (changed.length) {
+        await db.insert(auditLogs).values({
+          actorId: null, actorRoleSnapshot: "system", targetType: "order", targetId: attempt.orderId,
+          action: "paystack_bank_transfer_rejected", metadataJson: { gateway_ref: reference },
+        });
+      }
+      return jsonResponse({ received: true, rejected: changed.length > 0 });
+    } catch (error) {
+      console.error("Paystack bank transfer rejection processing failed", error);
+      return errorResponse("Paystack webhook processing failed", 500);
+    }
+  }
+
+  if (event.event !== "charge.success") return jsonResponse({ received: true, ignored: true });
 
   try {
     // Never trust the webhook payload's amount, currency, or status. Verify
