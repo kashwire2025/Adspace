@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { getWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders } from "@/lib/db/schema";
-import { writeAuditLog } from "@/lib/admin/audit";
+import { calculateRefundAmounts } from "./refund-calculation";
 
 export type SettleRefundResult = {
   orderId: string;
@@ -15,28 +15,6 @@ export type SettleRefundResult = {
 
 export type CommissionRule = "non_refundable_once_live" | "pro_rata";
 
-export function calculateRefundAmounts(input: {
-  adSpendCents: number;
-  commissionCents: number;
-  finalSpentCents: number;
-  commissionRule: CommissionRule;
-}) {
-  const unspentExternalAdBudgetCents = Math.max(0, input.adSpendCents - input.finalSpentCents);
-  const refundableCommissionCents =
-    input.commissionRule === "pro_rata" && input.adSpendCents > 0
-      ? Math.floor((unspentExternalAdBudgetCents * input.commissionCents) / input.adSpendCents)
-      : 0;
-  const totalRefundCents = refundableCommissionCents;
-  const fullyRefunded = input.commissionCents > 0 && refundableCommissionCents >= input.commissionCents;
-  const status = totalRefundCents === 0 ? "settled" : fullyRefunded ? "refunded" : "partially_refunded";
-  return {
-    refundableAdSpendCents: 0,
-    unspentExternalAdBudgetCents,
-    refundableCommissionCents,
-    totalRefundCents,
-    status,
-  } as const;
-}
 
 export async function settleOrderRefund(input: {
   orderId: string;
