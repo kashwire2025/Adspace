@@ -46,7 +46,7 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
         }),
       });
       const payload = await response.json().catch(() => ({})) as Partial<PaymentQuote> & { error?: string };
-      const paymentDetailsPresent = method === "bank_transfer" ? Boolean(payload.transfer?.accountNumber) : Boolean(payload.authorization_url);
+      const paymentDetailsPresent = payload.method === "bank_transfer" ? Boolean(payload.transfer?.accountNumber) : Boolean(payload.authorization_url);
       if (!response.ok || !paymentDetailsPresent || !payload.reference) {
         idempotencyKey.current = null;
         throw new Error(payload.error || "Unable to prepare this payment.");
