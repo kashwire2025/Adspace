@@ -32,9 +32,9 @@ export async function GET(): Promise<Response> {
   const financialRows = await db
     .select({
       currency: orders.currency,
-      grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}),0)::bigint`,
-      commission: sql<number>`coalesce(sum(${orders.commissionCents}),0)::bigint`,
-      refunded: sql<number>`coalesce(sum(${orders.refundedCents}),0)::bigint`,
+      grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled')),0)::bigint`,
+      commission: sql<number>`coalesce(sum(${orders.commissionCents}) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled')),0)::bigint`,
+      refunded: sql<number>`coalesce(sum(${orders.refundedCents}) filter (where ${orders.status} in ('partially_refunded', 'refunded')),0)::bigint`,
     })
     .from(orders)
     .groupBy(orders.currency);
@@ -69,7 +69,7 @@ export async function GET(): Promise<Response> {
       },
       financials: {
         gross_revenue_by_currency: financialRows.map((row) => ({ currency: row.currency, amount_cents: Number(row.grossRevenue) })),
-        ad_spend_usd_cents: Number(stats?.adSpendUsd ?? 0),
+        campaign_budget_usd_cents: Number(stats?.adSpendUsd ?? 0),
         commission_retained_by_currency: financialRows.map((row) => ({ currency: row.currency, amount_cents: Number(row.commission) })),
         total_refunded_by_currency: financialRows.map((row) => ({ currency: row.currency, amount_cents: Number(row.refunded) })),
       },
