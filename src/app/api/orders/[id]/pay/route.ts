@@ -69,6 +69,9 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       service_fee: attempt.serviceAmountMinor,
       platform_fee: attempt.serviceAmountMinor - fxFee,
       fx_fee: fxFee,
+      fx_rate: lockedRate,
+      fx_rate_source: attempt.fxRateSource,
+      fx_quoted_at: attempt.fxQuotedAt?.toISOString() ?? null,
       reused: true,
     };
   };
@@ -172,6 +175,9 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       service_fee: serviceAmountMinor,
       platform_fee: platformFeeMinor,
       fx_fee: fxFeeMinor,
+      fx_rate: fxRate,
+      fx_rate_source: fxRateSource,
+      fx_quoted_at: fxQuotedAt?.toISOString() ?? null,
     }, 201);
   } catch (error) {
     if (attemptId) {
