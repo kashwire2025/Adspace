@@ -72,18 +72,18 @@ export function PricingCalculator() {
               <span>{dollars(quote.platformFeeCents)}</span>
             </div>
             <div className="flex justify-between gap-4 text-navy-700">
-              <span>Foreign exchange fee (1%)</span><span>{dollars(quote.fxFeeCents)}</span>
+              <span>Adspace FX fee (flat US$1)</span><span>{dollars(quote.fxFeeCents)}</span>
             </div>
             <div className="flex justify-between gap-4 text-navy-700">
-              <span>Payment gateway fee (2.5% + $1, grossed up)</span><span>{dollars(quote.gatewayFeeCents)}</span>
+              <span>Paystack fee</span><span>Calculated at checkout</span>
             </div>
           </div>
           <div className="mt-5 flex items-center justify-between border-t border-navy-100 pt-5">
-            <span className="font-semibold text-navy-950">Estimated total</span>
+            <span className="font-semibold text-navy-950">Estimated Adspace fees</span>
             <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-navy-700/60">
-            Estimate only. Final checkout totals are calculated server-side from the same pricing rules.
+            Advertising budget is paid separately to the ad platform. Paystack charges depend on the selected payment method and are shown at checkout.
           </p>
         </div>
       ) : (
