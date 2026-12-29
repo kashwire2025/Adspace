@@ -185,7 +185,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
               Platform fee ({preview.feeType.replace("_", " ")}):{" "}
               {formatCents(preview.platformFeeCents)}
             </li>
-            <li>Adspace FX fee (flat US$1): {formatCents(preview.fxFeeCents, "USD")}</li>
+            <li>Adspace FX fee: US$1 only for NGN checkout</li>
             <li>Paystack fee: calculated at checkout based on payment method</li>
             <li className="font-semibold text-navy-950">
               Estimated Adspace fees: {formatCents(preview.totalChargedCents, "USD")}
