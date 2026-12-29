@@ -89,8 +89,7 @@ export function CampaignActions({
               Request cancellation?
             </h2>
             <p className="mt-2 text-sm text-navy-700/80">
-              This moves the campaign to paused pending settlement. Gateway fees
-              and already-spent ad budgets are non-refundable.
+              This pauses the campaign for settlement. Advertising spend is paid directly to the ad platform, so any refund of that spend is handled by the platform. Adspace service fees and Paystack charges may be non-refundable.
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
