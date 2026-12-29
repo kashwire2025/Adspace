@@ -15,6 +15,29 @@ export type SettleRefundResult = {
 
 export type CommissionRule = "non_refundable_once_live" | "pro_rata";
 
+export function calculateRefundAmounts(input: {
+  adSpendCents: number;
+  commissionCents: number;
+  finalSpentCents: number;
+  commissionRule: CommissionRule;
+}) {
+  const unspentExternalAdBudgetCents = Math.max(0, input.adSpendCents - input.finalSpentCents);
+  const refundableCommissionCents =
+    input.commissionRule === "pro_rata" && input.adSpendCents > 0
+      ? Math.floor((unspentExternalAdBudgetCents * input.commissionCents) / input.adSpendCents)
+      : 0;
+  const totalRefundCents = refundableCommissionCents;
+  const fullyRefunded = input.commissionCents > 0 && refundableCommissionCents >= input.commissionCents;
+  const status = totalRefundCents === 0 ? "settled" : fullyRefunded ? "refunded" : "partially_refunded";
+  return {
+    refundableAdSpendCents: 0,
+    unspentExternalAdBudgetCents,
+    refundableCommissionCents,
+    totalRefundCents,
+    status,
+  } as const;
+}
+
 export async function settleOrderRefund(input: {
   orderId: string;
   finalSpentCents: number;
@@ -52,18 +75,18 @@ export async function settleOrderRefund(input: {
       throw new Error("final_spent_cents cannot exceed ad_spend_cents");
     }
 
-    // Advertising spend is paid directly to the external ad platform. Adspace
-    // must never refund or disburse that budget; only its own service fee can
-    // be refunded under the server-controlled commission policy.
-    const refundableAdSpend = 0;
-    const unspentExternalAdBudget = Math.max(0, locked.adSpendCents - input.finalSpentCents);
-    const commissionRefund =
-      input.commissionRule === "pro_rata" && locked.adSpendCents > 0
-        ? Math.floor((unspentExternalAdBudget * locked.commissionCents) / locked.adSpendCents)
-        : 0;
-    const totalRefund = commissionRefund;
-    const fullyRefunded = locked.commissionCents > 0 && commissionRefund >= locked.commissionCents;
-    const newStatus = totalRefund === 0 ? "settled" : fullyRefunded ? "refunded" : "partially_refunded";
+    // Ad spend is external; only Adspace's own fee can be refunded.
+    const refund = calculateRefundAmounts({
+      adSpendCents: locked.adSpendCents,
+      commissionCents: locked.commissionCents,
+      finalSpentCents: input.finalSpentCents,
+      commissionRule: input.commissionRule,
+    });
+    const refundableAdSpend = refund.refundableAdSpendCents;
+    const unspentExternalAdBudget = refund.unspentExternalAdBudgetCents;
+    const commissionRefund = refund.refundableCommissionCents;
+    const totalRefund = refund.totalRefundCents;
+    const newStatus = refund.status;
 
     await tx
       .update(orders)
