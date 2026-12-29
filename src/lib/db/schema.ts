@@ -30,6 +30,7 @@ export const orderStatusEnum = pgEnum("order_status", [
   "paused_pending_settlement",
   "refunded",
   "partially_refunded",
+  "settled",
 ]);
 
 export type AllowedTask =
