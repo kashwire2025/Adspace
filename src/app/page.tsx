@@ -32,6 +32,20 @@ const features = [
 
 type Platform = { platformKey: string; displayName: string; isActive: boolean };
 
+const platformDomains: Record<string, string> = {
+  meta_whatsapp: "whatsapp.com",
+  meta_fb: "facebook.com",
+  google_search: "google.com",
+  meta_ig: "instagram.com",
+  tiktok: "tiktok.com",
+  youtube: "youtube.com",
+  linkedin: "linkedin.com",
+  pinterest: "pinterest.com",
+  reddit: "reddit.com",
+  snapchat: "snapchat.com",
+  x: "x.com",
+};
+
 async function getPlatforms(): Promise<Platform[]> {
   try {
     return await getDb()
@@ -62,8 +76,7 @@ export default async function HomePage() {
               Every campaign starts with a clear budget.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-white/70 sm:text-lg">
-              Plan your advertising campaigns, choose from supported platforms,
-              and see a clear breakdown of costs before you place an order.
+              Reach your audience across the platforms they use every day.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -105,35 +118,48 @@ export default async function HomePage() {
       <section id="platforms" className="bg-mist-50/60">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Advertising platforms</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Platforms</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
-              Choose where your campaign belongs.
+              Advertise across leading platforms.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-navy-700/70">
-              Platform availability is managed in Adspace and updates from the platform configuration.
-            </p>
           </div>
           {platforms.length ? (
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {platforms.map((platform) => (
-                <div key={platform.platformKey} className="flex items-center justify-between gap-3 rounded-xl border border-navy-100 bg-white p-4">
-                  <span className="text-sm font-semibold text-navy-950">{platform.displayName}</span>
-                  <span className={platform.isActive
-                    ? "shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800"
-                    : "shrink-0 rounded-full bg-mist-100 px-2.5 py-1 text-xs font-medium text-navy-700/70"}>
-                    {platform.isActive ? "Available" : "Coming soon"}
-                  </span>
-                </div>
-              ))}
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {platforms.map((platform) => {
+                const domain = platformDomains[platform.platformKey];
+                return (
+                  <div key={platform.platformKey} className="flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl border border-navy-100 bg-white p-4 text-center shadow-sm">
+                    <span className="grid h-12 w-12 place-items-center rounded-xl bg-mist-50">
+                      {domain ? (
+                        <img
+                          src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
+                          alt=""
+                          width={32}
+                          height={32}
+                          loading="lazy"
+                          className="h-8 w-8 object-contain"
+                        />
+                      ) : (
+                        <span className="text-lg font-bold text-navy-700" aria-hidden="true">
+                          {platform.displayName.slice(0, 1)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-sm font-semibold text-navy-950">{platform.displayName}</span>
+                    <span className={platform.isActive
+                      ? "rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800"
+                      : "rounded-full bg-mist-100 px-2.5 py-1 text-xs font-medium text-navy-700/70"}>
+                      {platform.isActive ? "Available" : "Coming soon"}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <p className="mt-8 rounded-xl border border-navy-100 bg-white p-5 text-sm text-navy-700/70">
               Platform availability is temporarily unavailable. Please check back shortly.
             </p>
           )}
-          <p className="mt-5 text-xs leading-relaxed text-navy-700/60">
-            “Available” means the platform is enabled for campaign orders in Adspace. External advertising account authorization and campaign publishing are subject to provider integration.
-          </p>
         </div>
       </section>
 
@@ -144,9 +170,7 @@ export default async function HomePage() {
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
               Know the fees before you commit.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-navy-700/70">
-              These are the existing Adspace pricing tiers and fee rules used when campaign orders are calculated.
-            </p>
+
           </div>
           <div className="mt-8">
             <PricingTiers />
@@ -158,9 +182,7 @@ export default async function HomePage() {
                 <li className="flex justify-between gap-3"><span>Payment gateway</span><strong className="text-navy-950">2.5% + $1</strong></li>
                 <li className="flex justify-between gap-3"><span>Foreign exchange</span><strong className="text-navy-950">1%</strong></li>
               </ul>
-              <p className="mt-4 text-xs leading-relaxed text-navy-700/60">
-                The gateway percentage is grossed up in the calculation so the gateway charge is covered. Fees are rounded up to the next cent.
-              </p>
+
             </div>
             <PricingCalculator />
           </div>
@@ -174,9 +196,7 @@ export default async function HomePage() {
               <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 Ready to organize your next campaign?
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/70">
-                Create your account to get started with Adspace.
-              </p>
+
             </div>
             <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
               <Link href="/register" className="inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-navy-950 transition hover:bg-navy-50">
