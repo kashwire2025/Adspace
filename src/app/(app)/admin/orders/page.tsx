@@ -22,7 +22,7 @@ export default async function AdminOrdersPage() {
             <tr>
               <th className="px-5 py-3 font-medium">Order</th>
               <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Total</th>
+              <th className="px-5 py-3 font-medium">Adspace fees</th>
               <th className="px-5 py-3 font-medium">Created</th>
             </tr>
           </thead>
