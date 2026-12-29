@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { requireUserApi } from "@/lib/auth/session";
 import { getWebhookDb } from "@/lib/db/transaction-client";
-import { emailVerificationTokens, staffAssignments, users, type AllowedTask } from "@/lib/db/schema";
+import { emailVerificationTokens, staffAssignments, users } from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
 import { writeAuditLog } from "@/lib/admin/audit";
@@ -13,18 +13,12 @@ import { errorResponse, jsonResponse } from "@/lib/api/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const VALID_TASKS: AllowedTask[] = [
-  "review_orders",
-  "launch_campaigns",
-  "settle_refunds",
-];
-
 const staffSchema = z.object({
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   name: z.string().trim().min(1).max(80),
   password: z.string().min(12).max(128),
   role: z.enum(["admin", "staff"]),
-  allowed_tasks: z.array(z.enum(VALID_TASKS)).max(VALID_TASKS.length).optional().default([]),
+  allowed_tasks: z.array(z.enum(["review_orders", "launch_campaigns", "settle_refunds"])).max(3).optional().default([]),
 });
 
 function escapeHtml(value: string): string {
