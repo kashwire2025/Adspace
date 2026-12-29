@@ -8,6 +8,9 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "My orders" },
   { href: "/campaigns/new", label: "New campaign" },
+  { href: "/contact", label: "Contact support" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/cookies", label: "Cookie Policy" },
   { href: "/admin", label: "Admin" },
 ];
 
