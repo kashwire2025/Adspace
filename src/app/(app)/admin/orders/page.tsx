@@ -22,7 +22,7 @@ export default async function AdminOrdersPage() {
             <tr>
               <th className="px-5 py-3 font-medium">Order</th>
               <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Adspace service fee</th>
+              <th className="px-5 py-3 font-medium">Amount due / paid</th>
               <th className="px-5 py-3 font-medium">Created</th>
             </tr>
           </thead>
@@ -35,7 +35,7 @@ export default async function AdminOrdersPage() {
                   </a>
                 </td>
                 <td className="px-5 py-3"><StatusBadge status={o.status} /></td>
-                <td className="px-5 py-3">{formatCents(o.totalChargedCents, o.currency)}</td>
+                <td className="px-5 py-3">{o.status === "pending_payment" ? formatCents(o.commissionCents, "USD") : formatCents(o.totalChargedCents, o.currency)}</td>
                 <td className="px-5 py-3 text-navy-700/70">{formatDate(o.createdAt)}</td>
               </tr>
             ))}
