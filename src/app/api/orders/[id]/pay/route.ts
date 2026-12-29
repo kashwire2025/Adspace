@@ -119,6 +119,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       : Math.round(order.totalChargedCents * fxRate);
     const gatewayFeeMinor = calculatePaystackCustomerFee(serviceAmountMinor, method as PaystackMethod, currency as PaystackCurrency);
     const amountMinor = serviceAmountMinor + gatewayFeeMinor;
+    const fxFeeMinor = currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * fxRate);
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("Calculated payment amount is invalid.");
 
     attemptId = crypto.randomUUID();
@@ -164,10 +165,11 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       reference: checkout.reference,
       amount: amountMinor,
       currency,
+      method,
       gateway_fee: gatewayFeeMinor,
       service_fee: serviceAmountMinor,
-      platform_fee: currency === "USD" ? order.commissionCents : Math.round(order.commissionCents * fxRate),
-      fx_fee: currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * fxRate),
+      platform_fee: serviceAmountMinor - fxFeeMinor,
+      fx_fee: fxFeeMinor,
     }, 201);
   } catch (error) {
     if (attemptId) {
