@@ -14,20 +14,16 @@ export function ContactForm() {
     if (pending) return;
     if (!token) { setError("Complete the security verification before sending."); return; }
     setPending(true); setError(""); setMessage("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          name: form.get("name"), email: form.get("email"),
-          category: form.get("category"), subject: form.get("subject"),
-          message: form.get("message"), turnstileToken: token,
-        }),
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: form.get("name"), email: form.get("email"), category: form.get("category"), subject: form.get("subject"), message: form.get("message"), turnstileToken: token }),
       });
       const result = await response.json().catch(() => ({})) as { message?: string; error?: string };
       if (!response.ok) setError(result.error ?? "Your message could not be sent. Please try again.");
-      else { setMessage(result.message ?? "Your message has been sent."); event.currentTarget.reset(); setToken(null); }
+      else { setMessage(result.message ?? "Your message has been sent."); formElement.reset(); setToken(null); }
     } catch { setError("Network error. Please try again."); }
     finally { setPending(false); }
   }
