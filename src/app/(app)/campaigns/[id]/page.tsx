@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { orders, platformConfigs } from "@/lib/db/schema";
+import { orders, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
@@ -31,6 +31,10 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
   }
   const order = access.order;
   const db = getDb();
+  const [payment] = await db.select().from(payments)
+    .where(eq(payments.orderId, order.id))
+    .orderBy(desc(payments.createdAt))
+    .limit(1);
   const [platform] = await db
     .select({ displayName: platformConfigs.displayName })
     .from(platformConfigs)
@@ -64,7 +68,8 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
           <Row label="Platform fee" value={formatCents(order.commissionCents, order.currency)} />
           <Row label="Adspace FX fee" value={formatCents(order.fxBufferCents, "USD")} />
           <Row label="Paystack fee" value={order.gatewayFeeCents > 0 ? formatCents(order.gatewayFeeCents, order.currency) : "Calculated at checkout"} />
-          <Row label="Total charged" value={formatCents(order.totalChargedCents, order.currency)} />
+          <Row label="Adspace fees before Paystack" value={formatCents(order.totalChargedCents, order.currency)} />
+          {payment ? <Row label="Total paid to Adspace" value={formatCents(payment.amountPaidCents, payment.currency)} /> : null}
           <Row label="Final spent" value={order.finalSpentCents != null ? formatCents(order.finalSpentCents, order.currency) : "—"} />
           <Row label="Refunded" value={formatCents(order.refundedCents ?? 0, order.currency)} />
           <Row label="Terms accepted" value={formatDateTime(order.termsAcceptedAt)} />
