@@ -50,6 +50,13 @@
       "when": 1798540000000,
       "tag": "0006_adspace_fee_separation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798541000000,
+      "tag": "0007_payment_attempts",
+      "breakpoints": true
     }
   ]
 }
