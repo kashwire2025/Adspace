@@ -5,6 +5,8 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 export type PaystackMethod = "card" | "bank_transfer" | "ussd";
 export type PaystackCurrency = "USD" | "NGN";
 
+export type PaystackTransferInstructions = { accountName: string; accountNumber: string; bankName: string; expiresAt: string };
+
 export function getPaystackSecret(): string {
   const secret = process.env.PAYSTACK_SECRET_KEY?.trim();
   if (!secret) throw new Error("Paystack is not configured: PAYSTACK_SECRET_KEY is missing.");
@@ -104,6 +106,20 @@ export async function initializePaystackTransaction(input: {
   return { authorizationUrl: payload.data.authorization_url, reference: payload.data.reference };
 }
 
+export async function createPaystackTransferCharge(input: { email: string; amountMinor: number; reference: string; orderId: string; attemptId: string }): Promise<{ reference: string; status: string; transfer: PaystackTransferInstructions }> {
+  const secret = getPaystackSecret();
+  const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  const response = await fetch("https://api.paystack.co/charge", {
+    method: "POST",
+    headers: { authorization: `Bearer ${secret}`, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ email: input.email, amount: String(input.amountMinor), reference: input.reference, bank_transfer: { account_expires_at: expiresAt }, metadata: { order_id: input.orderId, payment_attempt_id: input.attemptId, method: "bank_transfer" } }),
+    cache: "no-store", signal: AbortSignal.timeout(12_000),
+  });
+  const payload = await response.json().catch(() => null) as { status?: boolean; message?: string; data?: { reference?: string; status?: string; account_name?: string; account_number?: string; bank?: { name?: string }; account_expires_at?: string } } | null;
+  const data = payload?.data;
+  if (!response.ok || payload?.status !== true || data?.reference !== input.reference || data.status !== "pending_bank_transfer" || !data.account_name || !data.account_number || !data.bank?.name || !data.account_expires_at) throw new Error(payload?.message || "Paystack could not create a temporary transfer account.");
+  return { reference: data.reference, status: data.status, transfer: { accountName: data.account_name, accountNumber: data.account_number, bankName: data.bank.name, expiresAt: data.account_expires_at } };
+}
 export async function verifyPaystackTransaction(reference: string): Promise<{
   status: string;
   reference: string;
@@ -133,16 +149,10 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
   };
 }
 
-export function verifyPaystackWebhookSignature(rawBody: string, signatureHeader: string, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
-  const fields = signatureHeader.split(",").map((part) => part.trim());
-  const timestamp = fields.find((part) => part.startsWith("t="))?.slice(2);
-  const timestampNumber = Number(timestamp);
-  if (!timestamp || !Number.isSafeInteger(timestampNumber) || Math.abs(nowSeconds - timestampNumber) > 300) return false;
-  const expected = createHmac("sha512", secret).update(`${timestamp}.${rawBody}`).digest();
-  const signatures = fields.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3).split(":").at(-1) ?? "");
-  return signatures.some((candidate) => {
-    if (!/^[0-9a-f]{128}$/i.test(candidate)) return false;
-    const provided = Buffer.from(candidate, "hex");
-    return provided.length === expected.length && timingSafeEqual(expected, provided);
-  });
+export function verifyPaystackWebhookSignature(rawBody: string, signatureHeader: string, secret: string): boolean {
+  const candidate = signatureHeader.trim().replace(/^(sha512|v1)=/i, "");
+  if (!/^[0-9a-f]{128}$/i.test(candidate)) return false;
+  const expected = createHmac("sha512", secret).update(rawBody).digest();
+  const provided = Buffer.from(candidate, "hex");
+  return provided.length === expected.length && timingSafeEqual(expected, provided);
 }
