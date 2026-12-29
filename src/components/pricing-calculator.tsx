@@ -82,9 +82,6 @@ export function PricingCalculator() {
             <span className="font-semibold text-navy-950">Estimated Adspace fees</span>
             <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(quote.totalChargedCents)}</span>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-navy-700/60">
-            Advertising budget is paid separately to the ad platform. The US$1 FX fee applies only to non-USD checkout. Paystack charges depend on the selected payment method and are shown at checkout.
-          </p>
         </div>
       ) : (
         <p className="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
