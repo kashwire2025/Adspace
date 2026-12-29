@@ -7,6 +7,7 @@ type PaymentQuote = {
   reference: string;
   amount: number;
   currency: "USD" | "NGN";
+  method: string;
   gateway_fee: number;
   service_fee: number;
   platform_fee: number;
@@ -94,6 +95,7 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
       {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
       {quote ? (
         <div className="rounded-xl bg-mist-50 p-4 space-y-2 text-sm">
+          <div className="flex justify-between gap-3"><span>Payment method</span><span>{quote.method.replace("_", " ")}</span></div>
           <div className="flex justify-between gap-3"><span>Advertising budget (paid separately)</span><span>{money(adSpendCents, "USD")}</span></div>
           <div className="flex justify-between gap-3"><span>Adspace service fee</span><span>{money(quote.platform_fee, quote.currency)}</span></div>
           <div className="flex justify-between gap-3"><span>Adspace FX fee</span><span>{money(quote.fx_fee, quote.currency)}</span></div>
