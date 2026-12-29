@@ -13,6 +13,7 @@ import {
   type PaystackCurrency,
   type PaystackMethod,
 } from "@/lib/payments/paystack";
+import { PRICING_RATES } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     .where(eq(paymentAttempts.idempotencyKey, idempotencyKey)).limit(1);
   const formatAttemptQuote = (attempt: typeof paymentAttempts.$inferSelect) => {
     const lockedRate = Number(attempt.fxRate ?? "1");
-    const fxFee = attempt.currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * lockedRate);
+    const fxFee = attempt.currency === "USD" ? 0 : Math.round(PRICING_RATES.fxFeeCents * lockedRate);
     return {
       authorization_url: attempt.checkoutUrl,
       reference: attempt.providerRef,
@@ -114,12 +115,13 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
 
     // order totals are stored in USD minor units; the FX quote is server-side
     // and persisted with this attempt so later verification uses the locked amount.
-    const serviceAmountMinor = currency === "USD"
-      ? order.totalChargedCents
-      : Math.round(order.totalChargedCents * fxRate);
+    const platformFeeMinor = currency === "USD"
+      ? order.commissionCents
+      : Math.round(order.commissionCents * fxRate);
+    const fxFeeMinor = currency === "USD" ? 0 : Math.round(PRICING_RATES.fxFeeCents * fxRate);
+    const serviceAmountMinor = platformFeeMinor + fxFeeMinor;
     const gatewayFeeMinor = calculatePaystackCustomerFee(serviceAmountMinor, method as PaystackMethod, currency as PaystackCurrency);
     const amountMinor = serviceAmountMinor + gatewayFeeMinor;
-    const fxFeeMinor = currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * fxRate);
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("Calculated payment amount is invalid.");
 
     attemptId = crypto.randomUUID();
@@ -168,7 +170,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       method,
       gateway_fee: gatewayFeeMinor,
       service_fee: serviceAmountMinor,
-      platform_fee: serviceAmountMinor - fxFeeMinor,
+      platform_fee: platformFeeMinor,
       fx_fee: fxFeeMinor,
     }, 201);
   } catch (error) {
