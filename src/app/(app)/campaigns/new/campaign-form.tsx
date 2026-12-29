@@ -134,14 +134,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
             ))}
           </select>
         </Field>
-        <Field label="Currency" error={fieldErrors.currency}>
-          <input
-            name="currency"
-            defaultValue="USD"
-            maxLength={3}
-            className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm uppercase"
-          />
-        </Field>
+        <div className="flex items-end"><input type="hidden" name="currency" value="USD" /><p className="pb-2.5 text-sm text-navy-700/70">Advertising budget currency: USD</p></div>
       </div>
 
       <Field label="Destination URL" error={fieldErrors.destination_url}>
@@ -187,15 +180,15 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
         <div className="rounded-2xl border border-navy-100 bg-mist-50 p-4 text-sm">
           <p className="font-semibold text-navy-950">Fee preview</p>
           <ul className="mt-2 space-y-1 text-navy-700/80">
-            <li>Ad spend: {formatCents(previewSpend ?? 0)}</li>
+            <li>Advertising budget (paid to the ad platform separately): {formatCents(previewSpend ?? 0, "USD")}</li>
             <li>
               Platform fee ({preview.feeType.replace("_", " ")}):{" "}
               {formatCents(preview.platformFeeCents)}
             </li>
-            <li>FX fee: {formatCents(preview.fxFeeCents)}</li>
-            <li>Gateway fee: {formatCents(preview.gatewayFeeCents)}</li>
+            <li>Adspace FX fee (flat US$1): {formatCents(preview.fxFeeCents, "USD")}</li>
+            <li>Paystack fee: calculated at checkout based on payment method</li>
             <li className="font-semibold text-navy-950">
-              Total charged: {formatCents(preview.totalChargedCents)}
+              Estimated Adspace fees: {formatCents(preview.totalChargedCents, "USD")}
             </li>
           </ul>
         </div>
@@ -218,7 +211,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
           className="mt-1 h-4 w-4 rounded border-navy-300"
         />
         <span>
-          I accept the terms. Gateway fees and already-spent ad budgets are
+          I accept the terms. Applicable payment gateway fees and already-spent advertising budgets are
           non-refundable. Refunds for paused campaigns are processed within 48
           hours of final platform spend settlement.
         </span>
