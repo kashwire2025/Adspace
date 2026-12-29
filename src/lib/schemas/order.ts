@@ -12,8 +12,7 @@ const currencySchema = z
   .min(3)
   .max(3)
   .regex(/^[A-Za-z]{3}$/)
-  .transform((value) => value.toUpperCase())
-  .refine((value) => value === "USD", "Campaign advertising budgets are currently denominated in USD.");
+  .transform((value) => value.toUpperCase());
 
 const destinationUrlSchema = z
   .string()
@@ -53,7 +52,7 @@ export const createOrderSchema = z.object({
     .int()
     .min(MIN_AD_SPEND_CENTS, "Ad spend must be at least $50.00")
     .max(MAX_AD_SPEND_CENTS),
-  currency: currencySchema,
+  currency: currencySchema.refine((value) => value === "USD", "Campaign advertising budgets are currently denominated in USD."),
   terms_accepted: z.literal(true),
 });
 
