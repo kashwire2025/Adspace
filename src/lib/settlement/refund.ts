@@ -34,7 +34,7 @@ export async function settleOrderRefund(input: {
 
     // Idempotent replay: already settled.
     const alreadyRefundedCents = locked.refundedCents ?? 0;
-    if (alreadyRefundedCents > 0 && locked.status !== "paused_pending_settlement") {
+    if (locked.status === "settled" || (alreadyRefundedCents > 0 && locked.status !== "paused_pending_settlement")) {
       return {
         orderId: locked.id,
         status: locked.status,
@@ -52,15 +52,18 @@ export async function settleOrderRefund(input: {
       throw new Error("final_spent_cents cannot exceed ad_spend_cents");
     }
 
-    const refundableAdSpend = Math.max(0, locked.adSpendCents - input.finalSpentCents);
+    // Advertising spend is paid directly to the external ad platform. Adspace
+    // must never refund or disburse that budget; only its own service fee can
+    // be refunded under the server-controlled commission policy.
+    const refundableAdSpend = 0;
+    const unspentExternalAdBudget = Math.max(0, locked.adSpendCents - input.finalSpentCents);
     const commissionRefund =
       input.commissionRule === "pro_rata" && locked.adSpendCents > 0
-        ? Math.floor((refundableAdSpend * locked.commissionCents) / locked.adSpendCents)
+        ? Math.floor((unspentExternalAdBudget * locked.commissionCents) / locked.adSpendCents)
         : 0;
-    const totalRefund = refundableAdSpend + commissionRefund;
-    const fullyRefunded =
-      totalRefund >= locked.adSpendCents + (input.commissionRule === "pro_rata" ? locked.commissionCents : 0);
-    const newStatus = fullyRefunded ? "refunded" : "partially_refunded";
+    const totalRefund = commissionRefund;
+    const fullyRefunded = locked.commissionCents > 0 && commissionRefund >= locked.commissionCents;
+    const newStatus = totalRefund === 0 ? "settled" : fullyRefunded ? "refunded" : "partially_refunded";
 
     await tx
       .update(orders)
@@ -81,6 +84,7 @@ export async function settleOrderRefund(input: {
         final_spent_cents: input.finalSpentCents,
         commission_rule: input.commissionRule,
         refundable_ad_spend: refundableAdSpend,
+        unspent_external_ad_budget: unspentExternalAdBudget,
         commission_refund: commissionRefund,
         total_refund: totalRefund,
         new_status: newStatus,
