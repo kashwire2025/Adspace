@@ -97,7 +97,7 @@ export function AdminTabs({
           ? (raw as { error?: string; email?: string })
           : {};
       if (!res.ok) throw new Error(json.error ?? "Failed");
-      showToast(`Created ${json.email ?? "staff account"}`);
+      showToast(`Verification email sent to ${json.email ?? "the new account"}`);
       form.reset();
       // reload to reflect new staff
       window.location.reload();
