@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
+import { PRICING_RATES } from "@/lib/pricing";
 import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
 import { PaymentCheckout } from "./payment-checkout";
@@ -40,7 +41,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     .orderBy(desc(paymentAttempts.createdAt))
     .limit(1);
   const attemptRate = Number(paymentAttempt?.fxRate ?? "1");
-  const actualFxFee = paymentAttempt?.currency === "NGN" ? Math.round(100 * attemptRate) : 0;
+  const actualFxFee = paymentAttempt?.currency === "NGN" ? Math.round(PRICING_RATES.fxFeeCents * attemptRate) : 0;
   const [platform] = await db
     .select({ displayName: platformConfigs.displayName })
     .from(platformConfigs)
