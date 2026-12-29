@@ -12,6 +12,9 @@ type PaymentQuote = {
   service_fee: number;
   platform_fee: number;
   fx_fee: number;
+  fx_rate?: number;
+  fx_rate_source?: string;
+  fx_quoted_at?: string | null;
 };
 
 function money(minor: number, currency: string): string {
@@ -96,6 +99,12 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
       {quote ? (
         <div className="rounded-xl bg-mist-50 p-4 space-y-2 text-sm">
           <div className="flex justify-between gap-3"><span>Payment method</span><span>{quote.method.replace("_", " ")}</span></div>
+          {quote.currency === "NGN" && quote.fx_rate ? (
+            <div className="rounded-lg border border-navy-100 bg-white px-3 py-2 text-xs text-navy-700/70">
+              Exchange rate: 1 USD = {new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(quote.fx_rate)} NGN
+              {quote.fx_rate_source ? <span className="block">Source: {quote.fx_rate_source}{quote.fx_quoted_at ? " · " + new Date(quote.fx_quoted_at).toLocaleString() : ""}</span> : null}
+            </div>
+          ) : null}
           <div className="flex justify-between gap-3"><span>Advertising budget (paid separately)</span><span>{money(adSpendCents, "USD")}</span></div>
           <div className="flex justify-between gap-3"><span>Adspace service fee</span><span>{money(quote.platform_fee, quote.currency)}</span></div>
           <div className="flex justify-between gap-3"><span>Adspace FX fee</span><span>{money(quote.fx_fee, quote.currency)}</span></div>
