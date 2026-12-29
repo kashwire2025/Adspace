@@ -65,7 +65,13 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     return errorResponse("A payment attempt with this key is already being processed or has failed. Create a new attempt.", 409);
   }
 
+  let attemptId: string | null = null;
   try {
+    const appBaseUrl = process.env.APP_BASE_URL?.trim();
+    if (!appBaseUrl) throw new Error("APP_BASE_URL is required for Paystack callbacks.");
+    const base = new URL(appBaseUrl);
+    if (base.protocol !== "https:") throw new Error("APP_BASE_URL must use HTTPS.");
+
     let fxRate = 1;
     let fxQuotedAt: Date | null = null;
     let fxRateSource = "USD identity rate";
@@ -85,7 +91,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     const amountMinor = serviceAmountMinor + gatewayFeeMinor;
     if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("Calculated payment amount is invalid.");
 
-    const attemptId = crypto.randomUUID();
+    attemptId = crypto.randomUUID();
     const reference = makePaystackReference();
     await db.insert(paymentAttempts).values({
       id: attemptId,
@@ -105,11 +111,6 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       checkoutUrl: "",
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
     });
-
-    const appBaseUrl = process.env.APP_BASE_URL?.trim();
-    if (!appBaseUrl) throw new Error("APP_BASE_URL is required for Paystack callbacks.");
-    const base = new URL(appBaseUrl);
-    if (base.protocol !== "https:") throw new Error("APP_BASE_URL must use HTTPS.");
 
     const checkout = await initializePaystackTransaction({
       email: user.email,
@@ -135,8 +136,14 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       currency,
       gateway_fee: gatewayFeeMinor,
       service_fee: serviceAmountMinor,
+      platform_fee: currency === "USD" ? order.commissionCents : Math.round(order.commissionCents * fxRate),
+      fx_fee: currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * fxRate),
     }, 201);
   } catch (error) {
+    if (attemptId) {
+      await db.update(paymentAttempts).set({ status: "failed", updatedAt: new Date() })
+        .where(eq(paymentAttempts.id, attemptId)).catch((updateError) => console.error("Could not mark failed Paystack attempt", updateError));
+    }
     console.error("POST /api/orders/[id]/pay failed", error);
     const message = error instanceof Error ? error.message : "Payment initialization failed.";
     if (/Missing required payment fee configuration|Paystack is not configured|APP_BASE_URL|FX rate/i.test(message)) {
