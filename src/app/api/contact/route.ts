@@ -2,7 +2,7 @@ import { z } from "zod";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
-import { isLoginAttemptAllowed } from "@/lib/security/login-rate-limit";
+import { isContactSubmissionAllowed } from "@/lib/security/login-rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ const schema = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   category: z.string().trim().min(1).max(80),
-  subject: z.string().trim().min(3).max(120),
+  subject: z.string().trim().min(3).max(120).regex(/^[^\\r\\n]+$/, "Subject must be a single line"),
   message: z.string().trim().min(10).max(5_000),
   turnstileToken: z.string().min(10).max(2_048),
 });
@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return errorResponse("Please complete all contact form fields correctly.", 422);
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await isLoginAttemptAllowed(parsed.data.email, ip))) return errorResponse("Too many messages. Please try again later.", 429);
+  if (!(await isContactSubmissionAllowed(parsed.data.email, ip))) return errorResponse("Too many messages. Please try again later.", 429);
   if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "contact", ip))) return errorResponse("Security verification failed. Please try again.", 403);
 
   const recipient = process.env.SUPPORT_EMAIL_ADDRESS?.trim() || process.env.EMAIL_FROM_ADDRESS?.trim();
