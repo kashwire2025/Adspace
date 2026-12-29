@@ -71,8 +71,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
           <Row label="Creative" value={order.creativeUrl ?? "—"} />
           <Row label="Currency" value={order.currency} />
           <Row label="Advertising budget (paid to ad platform)" value={formatCents(order.adSpendCents, "USD")} />
-          <Row label="Platform fee" value={formatCents(order.commissionCents, order.currency)} />
-          <Row label="Adspace FX fee" value={formatCents(order.fxBufferCents, "USD")} />
+          <Row label="Adspace FX fee" value={paymentAttempt ? formatCents(actualFxFee, paymentAttempt.currency) : "US$1 only for NGN checkout"} />
           <Row label="Paystack fee" value={paymentAttempt ? formatCents(paymentAttempt.gatewayFeeMinor, paymentAttempt.currency) : "Calculated at checkout"} />
           <Row label="Adspace service fee (USD)" value={formatCents(order.commissionCents, "USD")} />
           {payment ? <Row label="Total paid to Adspace" value={formatCents(payment.amountPaidCents, payment.currency)} /> : null}
