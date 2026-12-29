@@ -62,7 +62,7 @@ export default async function OrdersPage() {
                 <th className="px-5 py-3 font-medium">Platform</th>
                 <th className="px-5 py-3 font-medium">Destination</th>
                 <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Total charged</th>
+                <th className="px-5 py-3 font-medium">Adspace fees</th>
                 <th className="px-5 py-3 font-medium">Created</th>
               </tr>
             </thead>
