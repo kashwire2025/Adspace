@@ -63,22 +63,7 @@ export function PricingCalculator() {
 
       {quote ? (
         <div className="mt-7 border-t border-navy-100 pt-6">
-          <div className="space-y-3 text-sm">
-            <div className="flex justify-between gap-4 text-navy-700">
-              <span>Advertising budget</span><span>{dollars(cents)}</span>
-            </div>
-            <div className="flex justify-between gap-4 text-navy-700">
-              <span>{quote.feeType === "processing_fee" ? "Processing fee" : "Professional fee"}</span>
-              <span>{dollars(quote.platformFeeCents)}</span>
-            </div>
-            <div className="flex justify-between gap-4 text-navy-700">
-              <span>Adspace FX fee</span><span>US$1 only for NGN checkout</span>
-            </div>
-            <div className="flex justify-between gap-4 text-navy-700">
-              <span>Paystack fee</span><span>Calculated at checkout</span>
-            </div>
-          </div>
-          <div className="mt-5 flex items-center justify-between gap-4 border-t border-navy-100 pt-5">
+          <div className="flex items-center justify-between gap-4 border-t border-navy-100 pt-5">
             <span className="font-semibold text-navy-950">Total campaign cost</span>
             <span className="text-2xl font-semibold tracking-tight text-navy-950">{dollars(cents + quote.totalChargedCents)}</span>
           </div>
