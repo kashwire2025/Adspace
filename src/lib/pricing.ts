@@ -52,16 +52,6 @@ function assertSafeCents(value: number, label: string): asserts value is number 
   }
 }
 
-function ceilDiv(numerator: number, denominator: number): number {
-  if (!Number.isSafeInteger(denominator) || denominator <= 0) {
-    throw new RangeError("denominator must be a positive safe integer");
-  }
-  if (!Number.isSafeInteger(numerator) || numerator < 0) {
-    throw new RangeError("numerator must be a non-negative safe integer");
-  }
-
-  return Math.floor((numerator + denominator - 1) / denominator);
-}
 
 /** Rounds basis points up to the next cent using integer math. */
 export function ceilBasisPoints(amountCents: number, basisPoints: number): number {
