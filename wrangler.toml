@@ -5,7 +5,10 @@ compatibility_flags = ["nodejs_compat"]
 preview_urls = true
 
 [secrets]
-required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY"]
+required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY", "TURNSTILE_SECRET_KEY"]
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAHH2G75nz-pLOvVw"
+
 [observability]
 enabled = true
 head_sampling_rate = 1.0
@@ -25,6 +28,7 @@ persist = true
 [previews]
 [previews.vars]
 APP_ENV = "preview"
+TURNSTILE_SITE_KEY = "0x4AAAAAAHH2G75nz-pLOvVw"
 
 [previews.observability]
 enabled = true
