@@ -36,10 +36,10 @@ export function PricingCalculator() {
     <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-sm sm:p-8">
       <div className="max-w-xl">
         <label htmlFor="ad-spend" className="block text-sm font-semibold text-navy-950">
-          Estimate your campaign total
+          Estimate Adspace fees
         </label>
         <p className="mt-1 text-sm text-navy-700/70">
-          Enter your advertising budget in USD. The estimate uses Adspace&apos;s current pricing calculation.
+          Enter your advertising budget in USD. The advertising budget is paid separately to the selected ad platform.
         </p>
         <div className="mt-4 flex max-w-sm items-center rounded-lg border border-navy-100 focus-within:border-navy-700 focus-within:ring-2 focus-within:ring-navy-700/20">
           <span className="pl-3 text-sm text-navy-700/60">$</span>
