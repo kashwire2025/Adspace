@@ -7,7 +7,8 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   in_review: ["live", "rejected"],
   live: ["paused_pending_settlement"],
   rejected: [],
-  paused_pending_settlement: ["partially_refunded", "refunded"],
+  paused_pending_settlement: ["partially_refunded", "refunded", "settled"],
+  settled: [],
   refunded: [],
   partially_refunded: [],
 };
