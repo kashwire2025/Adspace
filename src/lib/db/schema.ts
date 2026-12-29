@@ -150,7 +150,7 @@ export const orders = pgTable(
     check("orders_total_charged_cents_check", sql`total_charged_cents > 0`),
     check("orders_final_spent_cents_check", sql`final_spent_cents IS NULL OR final_spent_cents >= 0`),
     check("orders_refunded_cents_check", sql`refunded_cents IS NULL OR refunded_cents >= 0`),
-    check("chk_total_matches_parts", sql`total_charged_cents = ad_spend_cents + commission_cents + gateway_fee_cents + fx_buffer_cents`),
+    check("chk_total_matches_parts", sql`total_charged_cents = commission_cents + gateway_fee_cents + fx_buffer_cents OR total_charged_cents = ad_spend_cents + commission_cents + gateway_fee_cents + fx_buffer_cents`),
     index("idx_orders_user_created").on(table.userId, table.createdAt.desc()),
     index("idx_orders_status_created").on(table.status, table.createdAt.desc()),
     index("idx_orders_platform_status").on(table.platformKey, table.status),
