@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireUserApi } from "@/lib/auth/session";
@@ -55,25 +55,44 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
 
   const [existing] = await db.select().from(paymentAttempts)
     .where(eq(paymentAttempts.idempotencyKey, idempotencyKey)).limit(1);
+  const formatAttemptQuote = (attempt: typeof paymentAttempts.$inferSelect) => {
+    const lockedRate = Number(attempt.fxRate ?? "1");
+    const fxFee = attempt.currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * lockedRate);
+    return {
+      authorization_url: attempt.checkoutUrl,
+      reference: attempt.providerRef,
+      amount: attempt.amountMinor,
+      currency: attempt.currency,
+      method: attempt.method,
+      gateway_fee: attempt.gatewayFeeMinor,
+      service_fee: attempt.serviceAmountMinor,
+      platform_fee: attempt.serviceAmountMinor - fxFee,
+      fx_fee: fxFee,
+      reused: true,
+    };
+  };
+
   if (existing) {
     if (existing.orderId !== order.id || existing.method !== method || existing.currency !== currency) {
       return errorResponse("This idempotency key was already used for a different payment selection.", 409);
     }
     if (existing.status === "initialized" && existing.checkoutUrl) {
-      const lockedRate = Number(existing.fxRate ?? "1");
-      return jsonResponse({
-        authorization_url: existing.checkoutUrl,
-        reference: existing.providerRef,
-        amount: existing.amountMinor,
-        currency: existing.currency,
-        gateway_fee: existing.gatewayFeeMinor,
-        service_fee: existing.serviceAmountMinor,
-        platform_fee: existing.currency === "USD" ? order.commissionCents : Math.round(order.commissionCents * lockedRate),
-        fx_fee: existing.currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * lockedRate),
-        reused: true,
-      });
+      return jsonResponse(formatAttemptQuote(existing));
     }
     return errorResponse("A payment attempt with this key is already being processed or has failed. Create a new attempt.", 409);
+  }
+
+  // Do not create a second live checkout for the same order. A customer could
+  // otherwise complete two separate Paystack sessions and be charged twice.
+  const [activeAttempt] = await db.select().from(paymentAttempts)
+    .where(and(eq(paymentAttempts.orderId, order.id), inArray(paymentAttempts.status, ["initializing", "initialized"])))
+    .orderBy(desc(paymentAttempts.createdAt))
+    .limit(1);
+  if (activeAttempt) {
+    if (activeAttempt.status === "initialized" && activeAttempt.checkoutUrl) {
+      return jsonResponse(formatAttemptQuote(activeAttempt));
+    }
+    return errorResponse("A payment session is already being prepared for this order. Please retry shortly.", 409);
   }
 
   let attemptId: string | null = null;
