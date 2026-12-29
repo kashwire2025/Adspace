@@ -64,6 +64,13 @@
       "when": 1798542000000,
       "tag": "0008_settled_order_status",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798543000000,
+      "tag": "0009_temporary_transfer_instructions",
+      "breakpoints": true
     }
   ]
 }
