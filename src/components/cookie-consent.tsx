@@ -13,6 +13,7 @@ function persist(preferences: Preferences) {
 
 export function CookieConsent() {
   const [preferences, setPreferences] = useState<Preferences | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const [visible, setVisible] = useState(false);
   const [settings, setSettings] = useState(false);
   const [analytics, setAnalytics] = useState(false);
@@ -31,6 +32,7 @@ export function CookieConsent() {
       } else setVisible(true);
     } catch { setVisible(true); }
     const open = () => { setVisible(true); setSettings(true); };
+    setHydrated(true);
     window.addEventListener("adspace:open-cookie-settings", open);
     return () => window.removeEventListener("adspace:open-cookie-settings", open);
   }, []);
@@ -40,7 +42,7 @@ export function CookieConsent() {
     persist(next); setPreferences(next); setVisible(false); setSettings(false);
   }
 
-  if (!visible && preferences) return null;
+  if (!hydrated || (!visible && preferences)) return null;
   return (
     <aside className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-3xl rounded-2xl border border-navy-200 bg-white p-5 shadow-2xl sm:inset-x-6" role="dialog" aria-label="Cookie preferences" aria-modal="false">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
