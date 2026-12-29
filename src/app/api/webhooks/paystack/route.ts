@@ -60,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
       if (!order) return { kind: "not_found" as const };
 
       if (attempt.status === "paid") return { kind: "duplicate" as const, orderId: order.id };
-      if (attempt.status !== "initialized") return { kind: "inactive" as const };
+      if (attempt.status !== "initialized" && attempt.status !== "initializing") return { kind: "inactive" as const };
 
       if (verified.amount !== attempt.amountMinor || verified.currency !== attempt.currency) {
         return {
