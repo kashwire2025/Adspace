@@ -52,7 +52,9 @@ export function AppShell({
           </div>
 
           <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
-            {navItems.map((item) => (
+            {navItems
+              .filter((item) => item.href !== "/admin" || user.role === "owner")
+              .map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
