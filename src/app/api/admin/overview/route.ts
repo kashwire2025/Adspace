@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -34,7 +34,7 @@ export async function GET(): Promise<Response> {
   const [staffCount] = await db
     .select({ c: sql<number>`count(*)::int` })
     .from(users)
-    .where(eq(users.role, "staff"));
+    .where(and(eq(users.role, "staff"), eq(users.status, "active"), isNull(users.deletedAt)));
 
   const [platformCount] = await db
     .select({ c: sql<number>`count(*)::int` })
