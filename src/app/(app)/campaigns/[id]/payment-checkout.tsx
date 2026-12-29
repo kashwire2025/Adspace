@@ -42,6 +42,7 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
       });
       const payload = await response.json().catch(() => ({})) as Partial<PaymentQuote> & { error?: string };
       if (!response.ok || !payload.authorization_url || !payload.reference) {
+        idempotencyKey.current = null;
         throw new Error(payload.error || "Unable to prepare this payment.");
       }
       setQuote(payload as PaymentQuote);
