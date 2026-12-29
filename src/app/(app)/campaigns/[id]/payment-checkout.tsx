@@ -73,7 +73,7 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
             idempotencyKey.current = null;
           }} className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm">
             <option value="card">Card / Google Pay</option>
-            <option value="bank_transfer">Bank transfer (NGN)</option>
+            <option value="bank_transfer">Bank transfer (virtual account, NGN)</option>
             <option value="ussd">USSD (NGN)</option>
           </select>
         </label>
@@ -90,7 +90,7 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
         </label>
       </div>
       <p className="text-xs text-navy-700/60">
-        Google Pay appears within Paystack Checkout when enabled for the merchant and supported by the customer’s device and card. Bank transfer and USSD depend on merchant eligibility.
+        Google Pay appears within Paystack Checkout when enabled for the merchant and supported by the customer’s device and card. Bank transfer uses a temporary Paystack transfer account. Bank transfer and USSD depend on merchant eligibility.
       </p>
       {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
       {quote ? (
