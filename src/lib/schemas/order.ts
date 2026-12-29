@@ -12,7 +12,8 @@ const currencySchema = z
   .min(3)
   .max(3)
   .regex(/^[A-Za-z]{3}$/)
-  .transform((value) => value.toUpperCase());
+  .transform((value) => value.toUpperCase())
+  .refine((value) => value === "USD", "Campaign advertising budgets are currently denominated in USD.");
 
 const destinationUrlSchema = z
   .string()
