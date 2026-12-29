@@ -103,7 +103,9 @@ export function calculatePricing(adSpendCents: number): PricingBreakdown {
   if (adSpendCents > MAX_AD_SPEND_CENTS) throw new RangeError("adSpendCents exceeds the maximum allowed value");
   const tier = getPlatformFeeTier(adSpendCents);
   const platformFeeCents = ceilBasisPoints(adSpendCents, tier.basisPoints);
-  const fxFeeCents = PRICING_RATES.fxFeeCents;
+  // FX is charged only when the customer chooses a non-USD checkout currency.
+  // The currency is selected later, so the USD campaign quote has no FX fee.
+  const fxFeeCents = 0;
   const gatewayFeeCents = 0;
   const totalChargedCents = platformFeeCents + fxFeeCents;
   if (!Number.isSafeInteger(totalChargedCents) || totalChargedCents <= 0) throw new RangeError("Computed Adspace fee total is not a safe integer");
