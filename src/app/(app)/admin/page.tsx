@@ -34,7 +34,7 @@ export default async function AdminPage() {
       db.select({
         total: count(),
         awaitingPayment: sql<number>`count(*) filter (where ${orders.status} = 'pending_payment')::int`,
-        paidOrInProgress: sql<number>`count(*) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded'))::int`,
+        paidOrInProgress: sql<number>`count(*) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled'))::int`,
       }).from(orders),
       db.select({ total: count() }).from(users)
         .where(sql`${users.role} in ('admin', 'staff') and ${users.status} = 'active' and ${users.deletedAt} is null`),
