@@ -1,8 +1,7 @@
-import { count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { count, desc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { formatCents } from "@/lib/utils";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { orders, platformConfigs, staffAssignments, users } from "@/lib/db/schema";
@@ -36,7 +35,6 @@ export default async function AdminPage() {
         total: count(),
         awaitingPayment: sql<number>`count(*) filter (where ${orders.status} = 'pending_payment')::int`,
         paidOrInProgress: sql<number>`count(*) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded'))::int`,
-        totalChargedCents: sql<number>`coalesce(sum(${orders.totalChargedCents}), 0)::bigint`,
       }).from(orders),
       db.select({ total: count() }).from(users)
         .where(sql`${users.role} in ('admin', 'staff') and ${users.status} = 'active' and ${users.deletedAt} is null`),
