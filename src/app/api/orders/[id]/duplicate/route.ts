@@ -74,7 +74,7 @@ export async function POST(
         gatewayFeeCents: 0,
         fxBufferCents: pricing.fxFeeCents,
         totalChargedCents: pricing.totalChargedCents,
-        currency: source.currency,
+        currency: "USD",
         termsAcceptedAt: new Date(),
         status: "draft",
         finalSpentCents: null,
