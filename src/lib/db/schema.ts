@@ -199,10 +199,10 @@ export const paymentAttempts = pgTable(
     fxQuotedAt: timestamp("fx_quoted_at", { withTimezone: true }),
     status: text("status").notNull().default("initialized"),
     checkoutUrl: text("checkout_url").notNull(),
-    transferDetails: jsonb("transfer_details").$type<{ accountName: string; accountNumber: string; bankName: string; expiresAt: string }>(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    transferDetails: jsonb("transfer_details").$type<{ accountName: string; accountNumber: string; bankName: string; expiresAt: string }>(),
   },
   (table) => [
     check("payment_attempts_amount_minor_check", sql`amount_minor > 0`),
