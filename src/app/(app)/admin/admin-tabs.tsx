@@ -341,7 +341,7 @@ export function AdminTabs({
                 <th className="px-5 py-3 font-medium">Order</th>
                 <th className="px-5 py-3 font-medium">Platform</th>
                 <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Total</th>
+                <th className="px-5 py-3 font-medium">Amount due / paid</th>
                 <th className="px-5 py-3 font-medium">Created</th>
               </tr>
             </thead>
@@ -361,7 +361,7 @@ export function AdminTabs({
                     <StatusBadge status={o.status as OrderStatus} />
                   </td>
                   <td className="px-5 py-3 text-navy-950">
-                    {formatCents(o.totalChargedCents, o.currency)}
+                    {o.status === "pending_payment" ? formatCents(o.totalChargedCents, "USD") : formatCents(o.totalChargedCents, o.currency)}
                   </td>
                   <td className="px-5 py-3 text-navy-700/70">
                     {formatDate(o.createdAt)}
