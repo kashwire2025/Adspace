@@ -60,7 +60,18 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       return errorResponse("This idempotency key was already used for a different payment selection.", 409);
     }
     if (existing.status === "initialized" && existing.checkoutUrl) {
-      return jsonResponse({ authorization_url: existing.checkoutUrl, reference: existing.providerRef, amount: existing.amountMinor, currency: existing.currency, gateway_fee: existing.gatewayFeeMinor, reused: true });
+      const lockedRate = Number(existing.fxRate ?? "1");
+      return jsonResponse({
+        authorization_url: existing.checkoutUrl,
+        reference: existing.providerRef,
+        amount: existing.amountMinor,
+        currency: existing.currency,
+        gateway_fee: existing.gatewayFeeMinor,
+        service_fee: existing.serviceAmountMinor,
+        platform_fee: existing.currency === "USD" ? order.commissionCents : Math.round(order.commissionCents * lockedRate),
+        fx_fee: existing.currency === "USD" ? order.fxBufferCents : Math.round(order.fxBufferCents * lockedRate),
+        reused: true,
+      });
     }
     return errorResponse("A payment attempt with this key is already being processed or has failed. Create a new attempt.", 409);
   }
