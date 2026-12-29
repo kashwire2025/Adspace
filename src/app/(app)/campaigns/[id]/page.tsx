@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { orders, payments, platformConfigs } from "@/lib/db/schema";
+import { orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
 import { StatusBadge } from "@/components/status-badge";
@@ -35,6 +35,12 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     .where(eq(payments.orderId, order.id))
     .orderBy(desc(payments.createdAt))
     .limit(1);
+  const [paymentAttempt] = await db.select().from(paymentAttempts)
+    .where(eq(paymentAttempts.orderId, order.id))
+    .orderBy(desc(paymentAttempts.createdAt))
+    .limit(1);
+  const attemptRate = Number(paymentAttempt?.fxRate ?? "1");
+  const actualFxFee = paymentAttempt?.currency === "NGN" ? Math.round(100 * attemptRate) : 0;
   const [platform] = await db
     .select({ displayName: platformConfigs.displayName })
     .from(platformConfigs)
@@ -67,8 +73,8 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
           <Row label="Advertising budget (paid to ad platform)" value={formatCents(order.adSpendCents, "USD")} />
           <Row label="Platform fee" value={formatCents(order.commissionCents, order.currency)} />
           <Row label="Adspace FX fee" value={formatCents(order.fxBufferCents, "USD")} />
-          <Row label="Paystack fee" value={order.gatewayFeeCents > 0 ? formatCents(order.gatewayFeeCents, order.currency) : "Calculated at checkout"} />
-          <Row label="Adspace fees before Paystack" value={formatCents(order.totalChargedCents, order.currency)} />
+          <Row label="Paystack fee" value={paymentAttempt ? formatCents(paymentAttempt.gatewayFeeMinor, paymentAttempt.currency) : "Calculated at checkout"} />
+          <Row label="Adspace service fee (USD)" value={formatCents(order.commissionCents, "USD")} />
           {payment ? <Row label="Total paid to Adspace" value={formatCents(payment.amountPaidCents, payment.currency)} /> : null}
           <Row label="Final spent" value={order.finalSpentCents != null ? formatCents(order.finalSpentCents, order.currency) : "—"} />
           <Row label="Refunded" value={formatCents(order.refundedCents ?? 0, order.currency)} />
