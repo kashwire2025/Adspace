@@ -1,0 +1,147 @@
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { requireUserApi } from "@/lib/auth/session";
+import { getDb } from "@/lib/db/client";
+import { orders, paymentAttempts } from "@/lib/db/schema";
+import { errorResponse, jsonResponse } from "@/lib/api/http";
+import {
+  calculatePaystackCustomerFee,
+  getUsdToNgnRate,
+  initializePaystackTransaction,
+  makePaystackReference,
+  type PaystackCurrency,
+  type PaystackMethod,
+} from "@/lib/payments/paystack";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const inputSchema = z.object({
+  method: z.enum(["card", "bank_transfer", "ussd"]),
+  currency: z.enum(["USD", "NGN"]),
+  idempotency_key: z.string().uuid(),
+});
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function POST(request: Request, { params }: RouteContext): Promise<Response> {
+  const auth = await requireUserApi();
+  if (auth.response) return auth.response;
+  const user = auth.user;
+  if (!user) return errorResponse("Unauthorized", 401);
+
+  const { id: orderId } = await params;
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Invalid JSON body", 400);
+  }
+  const parsed = inputSchema.safeParse(body);
+  if (!parsed.success) return errorResponse("Invalid payment selection", 422, parsed.error.issues);
+
+  const { method, currency, idempotency_key: idempotencyKey } = parsed.data;
+  if (method !== "card" && currency !== "NGN") {
+    return errorResponse("Bank transfer and USSD checkout are currently available only for NGN payments.", 422);
+  }
+
+  const db = getDb();
+  const [order] = await db.select().from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.userId, user.id)))
+    .limit(1);
+  if (!order) return errorResponse("Order not found", 404);
+  if (order.status !== "pending_payment") return errorResponse("This order is not awaiting payment.", 409);
+
+  const [existing] = await db.select().from(paymentAttempts)
+    .where(eq(paymentAttempts.idempotencyKey, idempotencyKey)).limit(1);
+  if (existing) {
+    if (existing.orderId !== order.id || existing.method !== method || existing.currency !== currency) {
+      return errorResponse("This idempotency key was already used for a different payment selection.", 409);
+    }
+    if (existing.status === "initialized" && existing.checkoutUrl) {
+      return jsonResponse({ authorization_url: existing.checkoutUrl, reference: existing.providerRef, amount: existing.amountMinor, currency: existing.currency, gateway_fee: existing.gatewayFeeMinor, reused: true });
+    }
+    return errorResponse("A payment attempt with this key is already being processed or has failed. Create a new attempt.", 409);
+  }
+
+  try {
+    let fxRate = 1;
+    let fxQuotedAt: Date | null = null;
+    let fxRateSource = "USD identity rate";
+    if (currency === "NGN") {
+      const quote = await getUsdToNgnRate();
+      fxRate = quote.rate;
+      fxQuotedAt = quote.quotedAt;
+      fxRateSource = quote.source;
+    }
+
+    // order totals are stored in USD minor units; the FX quote is server-side
+    // and persisted with this attempt so later verification uses the locked amount.
+    const serviceAmountMinor = currency === "USD"
+      ? order.totalChargedCents
+      : Math.round(order.totalChargedCents * fxRate);
+    const gatewayFeeMinor = calculatePaystackCustomerFee(serviceAmountMinor, method as PaystackMethod, currency as PaystackCurrency);
+    const amountMinor = serviceAmountMinor + gatewayFeeMinor;
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("Calculated payment amount is invalid.");
+
+    const attemptId = crypto.randomUUID();
+    const reference = makePaystackReference();
+    await db.insert(paymentAttempts).values({
+      id: attemptId,
+      orderId: order.id,
+      provider: "paystack",
+      method,
+      providerRef: reference,
+      idempotencyKey,
+      currency,
+      amountMinor,
+      serviceAmountMinor,
+      gatewayFeeMinor,
+      fxRate: String(fxRate),
+      fxRateSource,
+      fxQuotedAt,
+      status: "initializing",
+      checkoutUrl: "",
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    });
+
+    const appBaseUrl = process.env.APP_BASE_URL?.trim();
+    if (!appBaseUrl) throw new Error("APP_BASE_URL is required for Paystack callbacks.");
+    const base = new URL(appBaseUrl);
+    if (base.protocol !== "https:") throw new Error("APP_BASE_URL must use HTTPS.");
+
+    const checkout = await initializePaystackTransaction({
+      email: user.email,
+      amountMinor,
+      currency,
+      reference,
+      callbackUrl: new URL(`/campaigns/${order.id}?payment=paystack`, base).toString(),
+      method,
+      orderId: order.id,
+      attemptId,
+    });
+
+    await db.update(paymentAttempts).set({
+      checkoutUrl: checkout.authorizationUrl,
+      status: "initialized",
+      updatedAt: new Date(),
+    }).where(eq(paymentAttempts.id, attemptId));
+
+    return jsonResponse({
+      authorization_url: checkout.authorizationUrl,
+      reference: checkout.reference,
+      amount: amountMinor,
+      currency,
+      gateway_fee: gatewayFeeMinor,
+      service_fee: serviceAmountMinor,
+    }, 201);
+  } catch (error) {
+    console.error("POST /api/orders/[id]/pay failed", error);
+    const message = error instanceof Error ? error.message : "Payment initialization failed.";
+    if (/Missing required payment fee configuration|Paystack is not configured|APP_BASE_URL|FX rate/i.test(message)) {
+      return errorResponse(message, 503);
+    }
+    return errorResponse("Payment could not be initialized. No payment was confirmed.", 502);
+  }
+}
