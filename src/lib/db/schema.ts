@@ -179,6 +179,39 @@ export const payments = pgTable(
   ],
 );
 
+
+export const paymentAttempts = pgTable(
+  "payment_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "restrict" }),
+    provider: text("provider").notNull().default("paystack"),
+    method: text("method").notNull(),
+    providerRef: text("provider_ref").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    serviceAmountMinor: integer("service_amount_minor").notNull(),
+    gatewayFeeMinor: integer("gateway_fee_minor").notNull(),
+    fxRate: text("fx_rate"),
+    fxRateSource: text("fx_rate_source"),
+    fxQuotedAt: timestamp("fx_quoted_at", { withTimezone: true }),
+    status: text("status").notNull().default("initialized"),
+    checkoutUrl: text("checkout_url").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("payment_attempts_amount_minor_check", sql`amount_minor > 0`),
+    check("payment_attempts_service_amount_check", sql`service_amount_minor >= 0`),
+    check("payment_attempts_gateway_fee_check", sql`gateway_fee_minor >= 0`),
+    uniqueIndex("payment_attempts_provider_ref_key").on(table.providerRef),
+    uniqueIndex("payment_attempts_idempotency_key_key").on(table.idempotencyKey),
+    index("idx_payment_attempts_order_created").on(table.orderId, table.createdAt.desc()),
+  ],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {
