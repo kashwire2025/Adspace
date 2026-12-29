@@ -33,7 +33,7 @@ export async function GET(): Promise<Response> {
     .select({
       currency: orders.currency,
       grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled')),0)::bigint`,
-      commission: sql<number>`coalesce(sum(${orders.commissionCents}) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled')),0)::bigint`,
+      commission: sql<number>`coalesce(sum(${orders.commissionCents} - ${orders.refundedCents}) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled')),0)::bigint`,
       refunded: sql<number>`coalesce(sum(${orders.refundedCents}) filter (where ${orders.status} in ('partially_refunded', 'refunded')),0)::bigint`,
     })
     .from(orders)
