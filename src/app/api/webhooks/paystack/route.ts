@@ -86,6 +86,8 @@ export async function POST(request: Request): Promise<Response> {
       if (attempt.status !== "initialized" && attempt.status !== "initializing") return { kind: "inactive" as const };
 
       if (verified.amount !== attempt.amountMinor || verified.currency !== attempt.currency) {
+        await tx.update(paymentAttempts).set({ status: "failed", updatedAt: new Date() })
+          .where(eq(paymentAttempts.id, attempt.id));
         return {
           kind: "mismatch" as const,
           orderId: order.id,
