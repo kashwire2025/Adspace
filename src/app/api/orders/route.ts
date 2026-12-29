@@ -79,7 +79,7 @@ export async function POST(request: Request): Promise<Response> {
         creativeUrl: parsed.data.creative_url,
         adSpendCents: parsed.data.ad_spend_cents,
         commissionCents: pricing.platformFeeCents,
-        gatewayFeeCents: pricing.gatewayFeeCents,
+        gatewayFeeCents: 0,
         fxBufferCents: pricing.fxFeeCents,
         totalChargedCents: pricing.totalChargedCents,
         currency: parsed.data.currency,
