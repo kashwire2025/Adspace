@@ -4,6 +4,7 @@ import { getWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders, paymentAttempts, payments } from "@/lib/db/schema";
 import { getPaystackSecret, verifyPaystackTransaction, verifyPaystackWebhookSignature } from "@/lib/payments/paystack";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
+import { PRICING_RATES } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -93,7 +94,17 @@ export async function POST(request: Request): Promise<Response> {
 
       await tx.update(paymentAttempts).set({ status: "paid", updatedAt: new Date() })
         .where(eq(paymentAttempts.id, attempt.id));
-      const changed = await tx.update(orders).set({ status: "paid" })
+      const fxRate = Number(attempt.fxRate ?? "1");
+      const fxFeeMinor = attempt.currency === "USD" ? 0 : Math.round(PRICING_RATES.fxFeeCents * fxRate);
+      const platformFeeMinor = attempt.serviceAmountMinor - fxFeeMinor;
+      const changed = await tx.update(orders).set({
+        status: "paid",
+        currency: attempt.currency,
+        commissionCents: platformFeeMinor,
+        fxBufferCents: fxFeeMinor,
+        gatewayFeeCents: attempt.gatewayFeeMinor,
+        totalChargedCents: attempt.amountMinor,
+      })
         .where(and(eq(orders.id, order.id), eq(orders.status, "pending_payment")))
         .returning({ id: orders.id });
       if (changed.length !== 1) throw new Error("Order status changed during payment settlement.");
