@@ -25,9 +25,8 @@ export const PLATFORM_FEE_TIERS = [
 ] as const;
 
 export const PRICING_RATES = {
-  gatewayFeeBps: 250,
-  gatewayFixedFeeCents: 100,
-  fxFeeBps: 100,
+  /** Flat Adspace FX fee: US$1.00. Gateway fees are determined at checkout. */
+  fxFeeCents: 100,
 } as const;
 
 export type PricingBreakdown = {
@@ -93,71 +92,25 @@ export function getPlatformFeeTier(adSpendCents: number): PlatformFeeTier {
 }
 
 /**
- * Computes all payable amounts server-side in integer minor units. The caller
- * must never pass client-supplied fee/total values.
- *
- * The platform fee is tiered and ceiling-rounded, the FX fee is mandatory and
- * ceiling-rounded, and the gateway fee is grossed up on the final total (which
- * includes the platform and FX fees) so the gateway's percentage is fully
- * covered. The total is always the sum of its components.
+ * Computes Adspace fees only. Advertising spend is paid separately to the
+ * external advertising platform and is never included in the Adspace checkout.
+ * Paystack fees depend on the selected payment channel and are calculated
+ * during payment initialization, not guessed at campaign creation.
  */
 export function calculatePricing(adSpendCents: number): PricingBreakdown {
-  if (!Number.isSafeInteger(adSpendCents)) {
-    throw new RangeError("adSpendCents must be a safe integer");
-  }
-
-  if (adSpendCents < MIN_AD_SPEND_CENTS) {
-    throw new RangeError(
-      `adSpendCents must be at least ${MIN_AD_SPEND_CENTS} cents ($50.00)`,
-    );
-  }
-
-  if (adSpendCents > MAX_AD_SPEND_CENTS) {
-    throw new RangeError("adSpendCents exceeds the maximum allowed value");
-  }
-
+  if (!Number.isSafeInteger(adSpendCents)) throw new RangeError("adSpendCents must be a safe integer");
+  if (adSpendCents < MIN_AD_SPEND_CENTS) throw new RangeError("Ad spend must be at least $50.00");
+  if (adSpendCents > MAX_AD_SPEND_CENTS) throw new RangeError("adSpendCents exceeds the maximum allowed value");
   const tier = getPlatformFeeTier(adSpendCents);
   const platformFeeCents = ceilBasisPoints(adSpendCents, tier.basisPoints);
-  const fxFeeCents = ceilBasisPoints(adSpendCents, PRICING_RATES.fxFeeBps);
-  const gatewayBaseCents = adSpendCents + platformFeeCents + fxFeeCents;
-
-  // Solve gatewayFee = ceil(total * bps / 10000) + fixed, where
-  // total = gatewayBase + gatewayFee. With fixed = f and bps = b, the
-  // percentage component is ceil((base + f) * b / (10000 - b)).
-  const grossUpBaseCents =
-    gatewayBaseCents + PRICING_RATES.gatewayFixedFeeCents;
-  const gatewayBps: number = PRICING_RATES.gatewayFeeBps;
-  const gatewayPercentageCents =
-    gatewayBps === 0
-      ? 0
-      : ceilDiv(
-          grossUpBaseCents * gatewayBps,
-          10_000 - gatewayBps,
-        );
-  const gatewayFeeCents =
-    gatewayPercentageCents + PRICING_RATES.gatewayFixedFeeCents;
-  const totalChargedCents = gatewayBaseCents + gatewayFeeCents;
-
-  if (
-    !Number.isSafeInteger(totalChargedCents) ||
-    totalChargedCents !==
-      adSpendCents + platformFeeCents + fxFeeCents + gatewayFeeCents
-  ) {
-    throw new RangeError("Computed order total is not a safe integer");
-  }
-
+  const fxFeeCents = PRICING_RATES.fxFeeCents;
+  const gatewayFeeCents = 0;
+  const totalChargedCents = platformFeeCents + fxFeeCents;
+  if (!Number.isSafeInteger(totalChargedCents) || totalChargedCents <= 0) throw new RangeError("Computed Adspace fee total is not a safe integer");
   return {
-    commissionCents: platformFeeCents,
-    platformFeeCents,
-    feeCents: platformFeeCents,
-    processingFeeCents:
-      tier.feeType === "processing_fee" ? platformFeeCents : 0,
-    professionalFeeCents:
-      tier.feeType === "professional_fee" ? platformFeeCents : 0,
-    feeType: tier.feeType,
-    gatewayFeeCents,
-    fxFeeCents,
-    fxBufferCents: fxFeeCents,
-    totalChargedCents,
+    commissionCents: platformFeeCents, platformFeeCents, feeCents: platformFeeCents,
+    processingFeeCents: tier.feeType === "processing_fee" ? platformFeeCents : 0,
+    professionalFeeCents: tier.feeType === "professional_fee" ? platformFeeCents : 0,
+    feeType: tier.feeType, gatewayFeeCents, fxFeeCents, fxBufferCents: fxFeeCents, totalChargedCents,
   };
 }
