@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -20,16 +20,24 @@ export async function GET(): Promise<Response> {
     .select({
       total: sql<number>`count(*)::int`,
       pendingPayment: sql<number>`count(*) filter (where ${orders.status} = 'pending_payment')::int`,
-      paid: sql<number>`count(*) filter (where ${orders.status} = 'paid')::int`,
+      paid: sql<number>`count(*) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'refunded', 'partially_refunded', 'settled'))::int`,
       paused: sql<number>`count(*) filter (where ${orders.status} = 'paused_pending_settlement')::int`,
       refunded: sql<number>`count(*) filter (where ${orders.status} = 'refunded')::int`,
       partiallyRefunded: sql<number>`count(*) filter (where ${orders.status} = 'partially_refunded')::int`,
-      grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}),0)::bigint`,
-      adSpend: sql<number>`coalesce(sum(${orders.adSpendCents}),0)::bigint`,
-      commission: sql<number>`coalesce(sum(${orders.commissionCents}),0)::bigint`,
-      refundedTotal: sql<number>`coalesce(sum(${orders.refundedCents}),0)::bigint`,
+      settled: sql<number>`count(*) filter (where ${orders.status} = 'settled')::int`,
+      adSpendUsd: sql<number>`coalesce(sum(${orders.adSpendCents}),0)::bigint`,
     })
     .from(orders);
+
+  const financialRows = await db
+    .select({
+      currency: orders.currency,
+      grossRevenue: sql<number>`coalesce(sum(${orders.totalChargedCents}),0)::bigint`,
+      commission: sql<number>`coalesce(sum(${orders.commissionCents}),0)::bigint`,
+      refunded: sql<number>`coalesce(sum(${orders.refundedCents}),0)::bigint`,
+    })
+    .from(orders)
+    .groupBy(orders.currency);
 
   const [staffCount] = await db
     .select({ c: sql<number>`count(*)::int` })
@@ -44,7 +52,7 @@ export async function GET(): Promise<Response> {
   const mismatches = await db
     .select()
     .from(auditLogs)
-    .where(eq(auditLogs.action, "webhook_amount_mismatch"))
+    .where(inArray(auditLogs.action, ["webhook_amount_mismatch", "paystack_amount_mismatch"]))
     .orderBy(sql`${auditLogs.createdAt} desc`)
     .limit(10);
 
