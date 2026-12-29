@@ -82,6 +82,10 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     if (existing.orderId !== order.id || existing.method !== method || existing.currency !== currency) {
       return errorResponse("This idempotency key was already used for a different payment selection.", 409);
     }
+    if (existing.method === "bank_transfer" && existing.expiresAt && existing.expiresAt <= new Date() && existing.status === "initialized") {
+      await db.update(paymentAttempts).set({ status: "expired", updatedAt: new Date() }).where(eq(paymentAttempts.id, existing.id));
+      return errorResponse("This transfer account has expired. Start a new payment attempt.", 409);
+    }
     if (existing.status === "initialized" && (existing.method === "bank_transfer" ? Boolean(existing.transferDetails) : Boolean(existing.checkoutUrl))) {
       return jsonResponse(formatAttemptQuote(existing));
     }
@@ -94,7 +98,9 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
     .where(and(eq(paymentAttempts.orderId, order.id), inArray(paymentAttempts.status, ["initializing", "initialized"])))
     .orderBy(desc(paymentAttempts.createdAt))
     .limit(1);
-  if (activeAttempt) {
+  if (activeAttempt?.method === "bank_transfer" && activeAttempt.expiresAt && activeAttempt.expiresAt <= new Date()) {
+    await db.update(paymentAttempts).set({ status: "expired", updatedAt: new Date() }).where(eq(paymentAttempts.id, activeAttempt.id));
+  } else if (activeAttempt) {
     if (activeAttempt.status === "initialized" && (activeAttempt.method === "bank_transfer" ? Boolean(activeAttempt.transferDetails) : Boolean(activeAttempt.checkoutUrl))) {
       return jsonResponse(formatAttemptQuote(activeAttempt));
     }
