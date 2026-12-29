@@ -175,15 +175,7 @@ export default async function HomePage() {
           <div className="mt-8">
             <PricingTiers />
           </div>
-          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1.15fr]">
-            <div className="rounded-2xl border border-navy-100 bg-mist-50/70 p-6">
-              <h3 className="text-base font-semibold text-navy-950">Additional fees</h3>
-              <ul className="mt-4 space-y-3 text-sm text-navy-700/80">
-                <li className="flex justify-between gap-3"><span>Payment gateway</span><strong className="text-navy-950">2.5% + $1</strong></li>
-                <li className="flex justify-between gap-3"><span>Foreign exchange</span><strong className="text-navy-950">1%</strong></li>
-              </ul>
-
-            </div>
+          <div className="mt-6">
             <PricingCalculator />
           </div>
         </div>
