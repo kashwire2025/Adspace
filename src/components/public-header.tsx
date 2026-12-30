@@ -11,6 +11,7 @@ export function PublicHeader() {
         <nav aria-label="Main navigation" className="flex items-center gap-0.5 sm:gap-2">
           <Link href="/#features" className="hidden rounded-lg px-2 py-2 text-sm font-medium text-navy-700/80 transition hover:bg-navy-50 hover:text-navy-950 sm:block">Product</Link>
           <Link href="/#platforms" className="hidden rounded-lg px-2 py-2 text-sm font-medium text-navy-700/80 transition hover:bg-navy-50 hover:text-navy-950 sm:block">Platforms</Link>
+          <Link href="/ads" className="rounded-lg px-2 py-2 text-sm font-semibold text-navy-700/80 transition hover:bg-navy-50 hover:text-navy-950">Ads</Link>
           <Link href="/#pricing" className="rounded-lg px-1.5 py-2 text-xs sm:px-2 sm:text-sm font-medium text-navy-700/80 transition hover:bg-navy-50 hover:text-navy-950">Pricing</Link>
           <Link href="/#contact" className="hidden rounded-lg px-2 py-2 text-sm font-medium text-navy-700/80 transition hover:bg-navy-50 hover:text-navy-950 md:block">Contact</Link>
           <Link href="/login" className="ml-1 rounded-lg px-3 py-2 text-sm font-semibold text-navy-950 transition hover:bg-navy-50">Sign in</Link>
