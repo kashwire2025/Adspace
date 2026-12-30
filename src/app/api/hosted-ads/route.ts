@@ -35,7 +35,7 @@ export async function GET(request: Request): Promise<Response> {
     categories: hostedAds.categories, publishedAt: hostedAds.publishedAt, expiresAt: hostedAds.expiresAt,
   }).from(hostedAds).where(and(eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, new Date())))
     .orderBy(desc(hostedAds.publishedAt)).limit(100);
-  const items = selected.length ? rows.filter((ad) => selected.every((id) => ad.categories.includes(id))) : rows;
+  const items = selected.length ? rows.filter((ad) => selected.some((id) => ad.categories.includes(id))) : rows;
   return jsonResponse({ items });
 }
 
@@ -51,8 +51,8 @@ export async function POST(request: Request): Promise<Response> {
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
   if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "hosted_ad_publish", ip))) return errorResponse("Security verification failed. Please try again.", 403);
   let destination: URL;
-  try { destination = await assertResolvablePublicDestinationUrl(parsed.data.destination_url); }
-  catch { return errorResponse("Destination must be a resolvable public HTTPS URL.", 400); }
+  try { destination = await assertResolvablePublicDestinationUrl(parsed.data.destination_url); await assertResolvablePublicDestinationUrl(parsed.data.creative_url); }
+  catch { return errorResponse("Destination and creative image must use resolvable public HTTPS URLs.", 400); }
   let quote;
   try { quote = calculateHostedAdPrice(parsed.data.duration_days, parsed.data.categories.length); }
   catch { return errorResponse("Invalid package selection.", 400); }
