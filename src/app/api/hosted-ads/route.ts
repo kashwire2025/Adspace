@@ -56,7 +56,7 @@ export async function POST(request: Request): Promise<Response> {
   let quote;
   try { quote = calculateHostedAdPrice(parsed.data.duration_days, parsed.data.categories.length); }
   catch { return errorResponse("Invalid package selection.", 400); }
-  const screening = screenHostedAd({ title: parsed.data.title, description: parsed.data.description, destinationUrl: destination.href });
+  const screening = await screenHostedAd({ title: parsed.data.title, description: parsed.data.description, destinationUrl: destination.href, creativeUrl: parsed.data.creative_url });
   if (screening.decision === "block") return errorResponse("This ad cannot be submitted because it appears to violate the advertising policy.", 422);
   const db = getWebhookDb();
   const [ad] = await db.insert(hostedAds).values({
