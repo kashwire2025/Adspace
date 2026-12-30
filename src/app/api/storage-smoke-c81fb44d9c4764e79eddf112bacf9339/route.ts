@@ -92,7 +92,8 @@ async function s3Request(
     env.region,
     contentType,
   );
-  return fetch(url.toString(), { method, headers, body });
+  const requestBody = body ? new Uint8Array(body).buffer : undefined;
+  return fetch(url.toString(), { method, headers, body: requestBody });
 }
 
 export async function GET(): Promise<Response> {
