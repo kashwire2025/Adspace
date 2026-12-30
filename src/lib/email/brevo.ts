@@ -7,7 +7,7 @@ export async function sendTransactionalEmail(input: {
 }): Promise<{ ok: boolean; error?: string }> {
   const apiKey = process.env.BREVO_API_KEY;
   const fromEmail = process.env.EMAIL_FROM_ADDRESS;
-  const fromName = process.env.EMAIL_FROM_NAME ?? "Adspace";
+  const fromName = process.env.EMAIL_FROM_NAME ?? "902 Ads";
   if (!apiKey || !fromEmail) {
     console.error("Brevo email not configured");
     return { ok: false, error: "not_configured" };
