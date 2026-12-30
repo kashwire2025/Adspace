@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { getWebhookDb } from "@/lib/db/transaction-client";
-import { auditLogs, orders, paymentAttempts, payments } from "@/lib/db/schema";
+import { auditLogs, orders, paymentAttempts, payments, hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
 import { getPaystackSecret, verifyPaystackTransaction, verifyPaystackWebhookSignature } from "@/lib/payments/paystack";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import { PRICING_RATES } from "@/lib/pricing";
@@ -67,6 +67,42 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const db = getWebhookDb();
+    const [hostedAttempt] = await db.select().from(hostedAdPaymentAttempts)
+      .where(eq(hostedAdPaymentAttempts.providerRef, reference)).limit(1);
+    if (hostedAttempt) {
+      const hostedOutcome = await db.transaction(async (tx) => {
+        const [attempt] = await tx.select().from(hostedAdPaymentAttempts)
+          .where(eq(hostedAdPaymentAttempts.id, hostedAttempt.id)).for("update").limit(1);
+        if (!attempt || attempt.provider !== "paystack") return "missing" as const;
+        if (attempt.status === "paid") return "duplicate" as const;
+        if (attempt.status !== "initialized" && attempt.status !== "initializing") return "inactive" as const;
+        if (verified.amount !== attempt.amountMinor || verified.currency !== attempt.currency) {
+          await tx.update(hostedAdPaymentAttempts).set({ status: "failed", updatedAt: new Date() }).where(eq(hostedAdPaymentAttempts.id, attempt.id));
+          return "mismatch" as const;
+        }
+        const [ad] = await tx.select().from(hostedAds).where(eq(hostedAds.id, attempt.hostedAdId)).for("update").limit(1);
+        if (!ad || ad.status !== "pending_payment") return "inactive" as const;
+        const now = new Date();
+        const expiry = new Date(now.getTime() + ad.durationDays * 24 * 60 * 60 * 1000);
+        const status = ad.moderationReason ? "pending_review" : "published";
+        await tx.update(hostedAdPaymentAttempts).set({ status: "paid", updatedAt: now }).where(eq(hostedAdPaymentAttempts.id, attempt.id));
+        await tx.update(hostedAds).set({
+          status, paidAt: now,
+          publishedAt: status === "published" ? now : null,
+          expiresAt: status === "published" ? expiry : null,
+          updatedAt: now,
+        }).where(eq(hostedAds.id, ad.id));
+        await tx.insert(auditLogs).values({
+          actorId: null, actorRoleSnapshot: "system", targetType: "hosted_ad", targetId: ad.id,
+          action: status === "published" ? "hosted_ad_payment_verified_and_published" : "hosted_ad_payment_verified_held_for_review",
+          metadataJson: { gateway_ref: reference, amount: verified.amount, currency: verified.currency, expires_at: status === "published" ? expiry.toISOString() : null },
+        });
+        return status;
+      });
+      if (hostedOutcome === "missing") return errorResponse("Hosted ad payment attempt not found", 404);
+      if (hostedOutcome === "mismatch") return errorResponse("Verified Paystack amount or currency does not match the hosted ad payment.", 409);
+      return jsonResponse({ received: true, hosted_ad: true, published: hostedOutcome === "published", pending_review: hostedOutcome === "pending_review", duplicate: hostedOutcome === "duplicate" });
+    }
     const outcome = await db.transaction(async (tx) => {
       const [attempt] = await tx.select().from(paymentAttempts)
         .where(eq(paymentAttempts.providerRef, reference))
