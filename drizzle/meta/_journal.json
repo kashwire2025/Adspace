@@ -71,6 +71,13 @@
       "when": 1798543000000,
       "tag": "0009_temporary_transfer_instructions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798630000000,
+      "tag": "0010_hosted_ads",
+      "breakpoints": true
     }
   ]
 }
