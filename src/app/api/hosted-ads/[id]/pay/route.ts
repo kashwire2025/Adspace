@@ -28,7 +28,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const [prior] = await db.select().from(hostedAdPaymentAttempts).where(eq(hostedAdPaymentAttempts.idempotencyKey, parsed.data.idempotency_key)).limit(1);
   if (prior) {
     if (prior.hostedAdId !== ad.id) return errorResponse("Idempotency key belongs to another order.", 409);
-    if (prior.status === "initialized" && prior.checkoutUrl) return jsonResponse({ authorization_url: prior.checkoutUrl, reference: prior.providerRef, amount: prior.amountMinor, currency: prior.currency, gateway_fee: prior.gatewayFeeMinor, reused: true });
+    if (prior.status === "initialized" && prior.checkoutUrl) return jsonResponse({ authorization_url: prior.checkoutUrl, reference: prior.providerRef, amount: prior.amountMinor, currency: prior.currency, package_cost: ad.priceCents, gateway_fee: prior.gatewayFeeMinor, reused: true });
     return errorResponse("This payment attempt cannot be reused.", 409);
   }
   const [activeAttempt] = await db.select().from(hostedAdPaymentAttempts)
