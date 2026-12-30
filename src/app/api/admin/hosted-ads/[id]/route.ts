@@ -20,7 +20,8 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   if(parsed.data.action==="approve"){
     if(!ad.paidAt || ad.status!=="pending_review")return errorResponse("Only paid ads awaiting review can be approved.",409);
     const expiresAt=new Date(now.getTime()+ad.durationDays*86400000);
-    await db.update(hostedAds).set({status:"published",publishedAt:now,expiresAt,moderationReason:null,updatedAt:now}).where(and(eq(hostedAds.id,id),eq(hostedAds.status,"pending_review")));
+    const changed = await db.update(hostedAds).set({status:"published",publishedAt:now,expiresAt,moderationReason:null,updatedAt:now}).where(and(eq(hostedAds.id,id),eq(hostedAds.status,"pending_review"))).returning({id:hostedAds.id});
+    if (changed.length !== 1) return errorResponse("This ad was updated by another administrator. Refresh the queue and try again.",409);
   }else{
     await db.update(hostedAds).set({status:parsed.data.action==="reject"?"rejected":"suspended",moderationReason:parsed.data.reason??null,updatedAt:now}).where(eq(hostedAds.id,id));
   }
