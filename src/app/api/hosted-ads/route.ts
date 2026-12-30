@@ -1,3 +1,4 @@
+import { and, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
 import { getWebhookDb } from "@/lib/db/transaction-client";
@@ -28,22 +29,14 @@ export async function GET(request: Request): Promise<Response> {
   const selected = url.searchParams.getAll("category");
   if (selected.some((id) => !categoryIds.includes(id))) return errorResponse("Invalid category filter", 400);
   const db = getWebhookDb();
-  const now = new Date();
   const rows = await db.select({
     id: hostedAds.id, title: hostedAds.title, description: hostedAds.description,
     destinationUrl: hostedAds.destinationUrl, creativeUrl: hostedAds.creativeUrl,
     categories: hostedAds.categories, publishedAt: hostedAds.publishedAt, expiresAt: hostedAds.expiresAt,
-  }).from(hostedAds).where(
-    selected.length ? (await import("drizzle-orm")).and(
-      (await import("drizzle-orm")).eq(hostedAds.status, "published"),
-      (await import("drizzle-orm")).gt(hostedAds.expiresAt, now),
-      (await import("drizzle-orm")).sql`${hostedAds.categories} \?| array[${(await import("drizzle-orm")).sql.join(selected.map((id) => (await import("drizzle-orm")).sql`${id}`), (await import("drizzle-orm")).sql`,`)}]`
-    ) : (await import("drizzle-orm")).and(
-      (await import("drizzle-orm")).eq(hostedAds.status, "published"),
-      (await import("drizzle-orm")).gt(hostedAds.expiresAt, now)
-    )
-  ).orderBy((await import("drizzle-orm")).desc(hostedAds.publishedAt)).limit(100);
-  return jsonResponse({ items: rows });
+  }).from(hostedAds).where(and(eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, new Date())))
+    .orderBy(desc(hostedAds.publishedAt)).limit(100);
+  const items = selected.length ? rows.filter((ad) => selected.every((id) => ad.categories.includes(id))) : rows;
+  return jsonResponse({ items });
 }
 
 export async function POST(request: Request): Promise<Response> {
