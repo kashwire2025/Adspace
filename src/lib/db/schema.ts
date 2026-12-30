@@ -296,3 +296,83 @@ export type PlatformConfig = typeof platformConfigs.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type Payment = typeof payments.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
+
+
+export const hostedAdStatusEnum = pgEnum("hosted_ad_status", [
+  "pending_payment",
+  "screening",
+  "pending_review",
+  "published",
+  "rejected",
+  "suspended",
+  "expired",
+]);
+
+export const hostedAds = pgTable(
+  "hosted_ads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    advertiserId: uuid("advertiser_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    destinationUrl: text("destination_url").notNull(),
+    creativeUrl: text("creative_url").notNull(),
+    categories: jsonb("categories").$type<string[]>().notNull(),
+    durationDays: integer("duration_days").notNull(),
+    priceCents: integer("price_cents").notNull(),
+    currency: char("currency", { length: 3 }).notNull().default("USD"),
+    status: hostedAdStatusEnum("status").notNull().default("pending_payment"),
+    moderationReason: text("moderation_reason"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("hosted_ads_duration_check", sql`duration_days IN (14, 30)`),
+    check("hosted_ads_price_check", sql`price_cents > 0`),
+    index("idx_hosted_ads_public").on(table.status, table.expiresAt, table.publishedAt),
+    index("idx_hosted_ads_advertiser").on(table.advertiserId, table.createdAt.desc()),
+  ],
+);
+
+export const hostedAdPaymentAttempts = pgTable(
+  "hosted_ad_payment_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostedAdId: uuid("hosted_ad_id").notNull().references(() => hostedAds.id, { onDelete: "restrict" }),
+    provider: text("provider").notNull().default("paystack"),
+    providerRef: text("provider_ref").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    method: text("method").notNull(),
+    currency: char("currency", { length: 3 }).notNull(),
+    amountMinor: integer("amount_minor").notNull(),
+    gatewayFeeMinor: integer("gateway_fee_minor").notNull(),
+    status: text("status").notNull().default("initializing"),
+    checkoutUrl: text("checkout_url").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("hosted_ad_payment_amount_check", sql`amount_minor > 0`),
+    check("hosted_ad_payment_gateway_fee_check", sql`gateway_fee_minor >= 0`),
+    uniqueIndex("hosted_ad_payment_provider_ref_key").on(table.providerRef),
+    uniqueIndex("hosted_ad_payment_idempotency_key_key").on(table.idempotencyKey),
+    index("idx_hosted_ad_payment_ad").on(table.hostedAdId, table.createdAt.desc()),
+  ],
+);
+
+export const hostedAdReports = pgTable(
+  "hosted_ad_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostedAdId: uuid("hosted_ad_id").notNull().references(() => hostedAds.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    details: text("details"),
+    reporterEmail: text("reporter_email"),
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_hosted_ad_reports_status").on(table.status, table.createdAt.desc())],
+);
