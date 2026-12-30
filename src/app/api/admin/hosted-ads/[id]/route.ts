@@ -24,6 +24,6 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   }else{
     await db.update(hostedAds).set({status:parsed.data.action==="reject"?"rejected":"suspended",moderationReason:parsed.data.reason??null,updatedAt:now}).where(eq(hostedAds.id,id));
   }
-  await db.insert(auditLogs).values({actorId:auth.user.id,actorRoleSnapshot:auth.user.role,targetType:"hosted_ad",targetId:id,action:`hosted_ad_${parsed.data.action}d`,metadataJson:{reason:parsed.data.reason??null}});
+  await db.insert(auditLogs).values({actorId:auth.user.id,actorRoleSnapshot:auth.user.role,targetType:"hosted_ad",targetId:id,action:`hosted_ad_${({approve:"approved",reject:"rejected",suspend:"suspended"} as const)[parsed.data.action]}`,metadataJson:{reason:parsed.data.reason??null}});
   return jsonResponse({updated:true,action:parsed.data.action});
 }
