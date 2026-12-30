@@ -33,7 +33,7 @@ export function HostedAdForm() {
           categories, duration_days: duration, terms_accepted: data.get("terms") === "on", turnstileToken: token,
         }),
       });
-      const result = await response.json();
+      const result = await response.json() as {id?:string;error?:string};
       if (!response.ok || typeof result.id !== "string") throw new Error(result.error ?? "Could not create your ad.");
       router.push(`/ads/${result.id}/checkout`);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not submit your ad."); setBusy(false); }
