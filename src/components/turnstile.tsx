@@ -22,7 +22,7 @@ declare global {
 const SCRIPT_ID = "cloudflare-turnstile-script";
 
 export function Turnstile({ action, onVerify }: {
-  action: "signup" | "campaign_publish" | "contact";
+  action: "signup" | "campaign_publish" | "hosted_ad_publish" | "contact";
   onVerify: (token: string | null) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
