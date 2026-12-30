@@ -8,6 +8,9 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "My orders" },
   { href: "/campaigns/new", label: "New campaign" },
+  { href: "/ads", label: "Browse hosted ads" },
+  { href: "/ads/new", label: "Publish a hosted ad" },
+  { href: "/admin/hosted-ads", label: "Hosted ad moderation" },
   { href: "/contact", label: "Contact support" },
   { href: "/terms", label: "Terms & Conditions" },
   { href: "/cookies", label: "Cookie Policy" },
@@ -38,10 +41,10 @@ export function AppShell({
                 aria-hidden="true"
                 className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-bold text-navy-950"
               >
-                A
+                902
               </span>
               <span className="text-base font-semibold tracking-tight">
-                Adspace
+                902 Ads
               </span>
             </Link>
             <form action={logout} className="lg:hidden">
@@ -57,6 +60,7 @@ export function AppShell({
           <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
             {navItems
               .filter((item) => item.href !== "/admin" || user.role === "owner")
+              .filter((item) => item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")
               .map((item) => (
               <Link
                 key={item.href}
