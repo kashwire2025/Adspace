@@ -31,6 +31,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (prior.status === "initialized" && prior.checkoutUrl) return jsonResponse({ authorization_url: prior.checkoutUrl, reference: prior.providerRef, amount: prior.amountMinor, currency: prior.currency, gateway_fee: prior.gatewayFeeMinor, reused: true });
     return errorResponse("This payment attempt cannot be reused.", 409);
   }
+  const [activeAttempt] = await db.select().from(hostedAdPaymentAttempts)
+    .where(and(eq(hostedAdPaymentAttempts.hostedAdId, ad.id), eq(hostedAdPaymentAttempts.status, "initialized"))).limit(1);
+  if (activeAttempt?.checkoutUrl) {
+    return jsonResponse({ authorization_url: activeAttempt.checkoutUrl, reference: activeAttempt.providerRef, amount: activeAttempt.amountMinor, currency: activeAttempt.currency, package_cost: ad.priceCents, gateway_fee: activeAttempt.gatewayFeeMinor, reused: true });
+  }
+  if (activeAttempt) return errorResponse("A payment session is already being prepared for this ad. Please retry shortly.", 409);
   let attemptId: string | null = null;
   try {
     const base = process.env.APP_BASE_URL?.trim();
