@@ -46,7 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     const checkout = await initializePaystackTransaction({
       email: auth.user.email, amountMinor: amount, currency: "USD", reference,
-      callbackUrl: new URL(`/ads/${ad.id}?payment=paystack`, base).toString(),
+      callbackUrl: new URL(`/ads/${ad.id}/checkout?payment=paystack`, base).toString(),
       method: "card", orderId: ad.id, attemptId,
     });
     await db.update(hostedAdPaymentAttempts).set({ checkoutUrl: checkout.authorizationUrl, status: "initialized", updatedAt: new Date() }).where(eq(hostedAdPaymentAttempts.id, attemptId));
