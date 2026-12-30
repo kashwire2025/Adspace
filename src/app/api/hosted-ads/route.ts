@@ -27,7 +27,7 @@ const schema = z.object({
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const selected = url.searchParams.getAll("category");
-  if (selected.some((id) => !categoryIds.includes(id))) return errorResponse("Invalid category filter", 400);
+  if (selected.some((id) => !categoryIds.includes(id as (typeof categoryIds)[number]))) return errorResponse("Invalid category filter", 400);
   const db = getWebhookDb();
   const rows = await db.select({
     id: hostedAds.id, title: hostedAds.title, description: hostedAds.description,
