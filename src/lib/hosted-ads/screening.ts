@@ -8,24 +8,34 @@ const PROHIBITED_PATTERNS = [
   /\b(?:guaranteed returns|risk[- ]free profit|double your money|ponzi|pyramid scheme)\b/i,
 ];
 
-const REVIEW_PATTERNS = [
-  /\b(?:miracle cure|cure[s]? cancer|lose \d+\s*(?:kg|pounds?)\s*in|100% guaranteed|instant approval|no verification)\b/i,
-  /\b(?:crypto signal|forex signal|investment opportunity|loan approval)\b/i,
-];
-
 export type HostedAdScreening = { decision: "pass" | "block" | "review"; reason: string };
 
-export function screenHostedAd(input: { title: string; description: string; destinationUrl: string }): HostedAdScreening {
+/** OpenAI's multimodal moderation checks both copy and the submitted creative. */
+export async function screenHostedAd(input: { title: string; description: string; destinationUrl: string; creativeUrl: string }): Promise<HostedAdScreening> {
   const text = `${input.title}\n${input.description}`;
   if (PROHIBITED_PATTERNS.some((pattern) => pattern.test(text))) {
     return { decision: "block", reason: "The submitted copy appears to promote a prohibited product, service, or activity." };
   }
-  if (REVIEW_PATTERNS.some((pattern) => pattern.test(text))) {
-    return { decision: "review", reason: "The submitted claims require a manual policy review." };
+  const key = process.env.OPENAI_MODERATION_API_KEY?.trim();
+  if (!key) return { decision: "review", reason: "Automated text and image moderation is not configured; manual review is required before publication." };
+  try {
+    const response = await fetch("https://api.openai.com/v1/moderations", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "omni-moderation-latest",
+        input: [{ type: "text", text }, { type: "image_url", image_url: { url: input.creativeUrl } }],
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) return { decision: "review", reason: "Automated moderation is temporarily unavailable; manual review is required." };
+    const payload = await response.json() as { results?: Array<{ flagged?: boolean; categories?: Record<string, boolean> }> };
+    const result = payload.results?.[0];
+    if (!result || typeof result.flagged !== "boolean") return { decision: "review", reason: "Moderation returned an incomplete result; manual review is required." };
+    if (result.flagged) return { decision: "block", reason: "Automated content moderation flagged this creative or its copy." };
+    return { decision: "pass", reason: "Automated text and image moderation passed." };
+  } catch {
+    return { decision: "review", reason: "Automated moderation could not be completed; manual review is required." };
   }
-  const host = new URL(input.destinationUrl).hostname.toLowerCase();
-  if (/(?:bit\.ly|tinyurl\.com|t\.co|cutt\.ly|shorturl\.at)$/.test(host)) {
-    return { decision: "review", reason: "Shortened destination links require manual review." };
-  }
-  return { decision: "pass", reason: "No prohibited text patterns were detected." };
 }
