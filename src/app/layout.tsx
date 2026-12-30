@@ -6,12 +6,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  applicationName: "Adspace",
-  title: { default: "Adspace", template: "%s | Adspace" },
-  description: "Adspace is a pay-per-campaign advertising platform with clear spend, platform fees, and settlement controls.",
+  applicationName: "902 Ads",
+  title: { default: "902 Ads", template: "%s | 902 Ads" },
+  description: "902 Ads is a pay-per-campaign advertising platform with clear spend, platform fees, and settlement controls.",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Adspace" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "902 Ads" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#051a30" };
