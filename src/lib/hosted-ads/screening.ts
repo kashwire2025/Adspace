@@ -31,9 +31,15 @@ export async function screenHostedAd(input: { title: string; description: string
     });
     if (!response.ok) return { decision: "review", reason: "Automated moderation is temporarily unavailable; manual review is required." };
     const payload = await response.json() as { results?: Array<{ flagged?: boolean; categories?: Record<string, boolean> }> };
-    const result = payload.results?.[0];
-    if (!result || typeof result.flagged !== "boolean") return { decision: "review", reason: "Moderation returned an incomplete result; manual review is required." };
-    if (result.flagged) return { decision: "block", reason: "Automated content moderation flagged this creative or its copy." };
+    const results = payload.results;
+    // The API returns one result per input item. Require both the text and image
+    // result; a partial response must never be treated as a successful screen.
+    if (!Array.isArray(results) || results.length !== 2 || results.some((result) => !result || typeof result.flagged !== "boolean")) {
+      return { decision: "review", reason: "Moderation returned an incomplete result; manual review is required." };
+    }
+    if (results.some((result) => result.flagged === true)) {
+      return { decision: "block", reason: "Automated content moderation flagged this creative or its copy." };
+    }
     return { decision: "pass", reason: "Automated text and image moderation passed." };
   } catch {
     return { decision: "review", reason: "Automated moderation could not be completed; manual review is required." };
