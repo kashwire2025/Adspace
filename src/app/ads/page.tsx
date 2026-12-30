@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, gt, lt } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { getWebhookDb } from "@/lib/db/transaction-client";
 import { hostedAds } from "@/lib/db/schema";
 import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
@@ -10,7 +10,6 @@ export default async function HostedAdsMarketplace({ searchParams }: { searchPar
   const params = await searchParams;
   const selected = (Array.isArray(params.category) ? params.category : params.category ? [params.category] : []).filter((id) => HOSTED_AD_CATEGORIES.some((c) => c.id === id));
   const db = getWebhookDb();
-  await db.update(hostedAds).set({ status: "expired", updatedAt: new Date() }).where(and(eq(hostedAds.status, "published"), lt(hostedAds.expiresAt, new Date())));
   const rows = await db.select().from(hostedAds).where(and(eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, new Date()))).orderBy(desc(hostedAds.publishedAt)).limit(100);
   const ads = selected.length ? rows.filter((ad) => selected.some((id) => ad.categories.includes(id))) : rows;
   return <main className="mx-auto min-h-[65vh] max-w-6xl space-y-7 px-4 py-10 sm:px-6">
