@@ -10,6 +10,7 @@ type TurnstileResponse = {
 const ALLOWED_HOSTNAMES = new Set([
   "adspace.happysportnews.workers.dev",
   "a8056a24-adspace.happysportnews.workers.dev",
+  "security-fixes-adspace.happysportnews.workers.dev",
 ]);
 
 export async function verifyTurnstileToken(
