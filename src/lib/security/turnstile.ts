@@ -14,7 +14,7 @@ const ALLOWED_HOSTNAMES = new Set([
 
 export async function verifyTurnstileToken(
   token: unknown,
-  expectedAction: "signup" | "campaign_publish" | "contact",
+  expectedAction: "signup" | "campaign_publish" | "hosted_ad_publish" | "contact",
   remoteIp?: string,
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
