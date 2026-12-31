@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -70,6 +70,9 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
   }
   if (record.status === "active" || record.status === "suspended") {
     updates.status = record.status;
+    if (record.status !== target.status) {
+      updates.tokenVersion = sql`${users.tokenVersion} + 1` as unknown as number;
+    }
   }
 
   if (Object.keys(updates).length > 0) {
@@ -123,6 +126,17 @@ export async function DELETE(_request: Request, { params }: RouteContext): Promi
   const db = getDb();
   const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!target) return errorResponse("User not found", 404);
+  if (target.role === "owner") {
+    await writeAuditLog({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "staff.delete.forbidden",
+      targetType: "user",
+      targetId: id,
+      metadata: { reason: "CANNOT_MODIFY_OWNER_ACCOUNT" },
+    });
+    return errorResponse("CANNOT_MODIFY_OWNER_ACCOUNT", 403);
+  }
 
   await db
     .update(users)
