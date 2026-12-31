@@ -17,6 +17,7 @@ export async function verifyTurnstileToken(
   token: unknown,
   expectedAction: "signup" | "campaign_publish" | "hosted_ad_publish" | "contact",
   remoteIp?: string,
+  expectedHostname?: string,
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret || typeof token !== "string" || token.length < 10 || token.length > 2_048) {
@@ -36,10 +37,11 @@ export async function verifyTurnstileToken(
     });
     if (!response.ok) return false;
     const result = await response.json() as TurnstileResponse;
-    return result.success === true
-      && typeof result.hostname === "string"
-      && ALLOWED_HOSTNAMES.has(result.hostname)
-      && result.action === expectedAction;
+    const hostnameAllowed = typeof result.hostname === "string"
+      && (expectedHostname
+        ? result.hostname === expectedHostname
+        : ALLOWED_HOSTNAMES.has(result.hostname));
+    return result.success === true && hostnameAllowed && result.action === expectedAction;
   } catch (error) {
     console.error("Turnstile verification failed", error instanceof Error ? error.name : "unknown");
     return false;
