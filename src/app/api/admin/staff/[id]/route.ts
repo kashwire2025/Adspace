@@ -70,13 +70,15 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
   }
   if (record.status === "active" || record.status === "suspended") {
     updates.status = record.status;
-    if (record.status !== target.status) {
-      updates.tokenVersion = sql`${users.tokenVersion} + 1` as unknown as number;
-    }
   }
 
   if (Object.keys(updates).length > 0) {
-    await db.update(users).set(updates).where(eq(users.id, id));
+    await db.update(users).set({
+      ...updates,
+      ...(record.status === "active" || record.status === "suspended") && record.status !== target.status
+        ? { tokenVersion: sql`${users.tokenVersion} + 1` }
+        : {},
+    }).where(eq(users.id, id));
   }
 
   if (Array.isArray(record.allowed_tasks)) {
