@@ -17,7 +17,9 @@ function signedHeaders(method: string, url: URL, payloadHash: string, accessKeyI
   const values: Record<string, string> = { host: url.host, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate };
   if (contentType) values["content-type"] = contentType;
   const names = Object.keys(values).sort();
-  const canonicalHeaders = names.map((name) => `${name}:${values[name].trim()}`).join("\n");
+  // SigV4 CanonicalHeaders must end in a newline. The following separator
+  // before SignedHeaders is a second newline, as required by AWS4.
+  const canonicalHeaders = names.map((name) => `${name}:${values[name].trim()}\n`).join("");
   const signedNames = names.join(";");
   const canonicalRequest = [method, url.pathname, url.search.slice(1), canonicalHeaders, signedNames, payloadHash].join("\n");
   const scope = `${dateStamp}/${region}/s3/aws4_request`;
