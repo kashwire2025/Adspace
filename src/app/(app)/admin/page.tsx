@@ -59,7 +59,7 @@ export default async function AdminPage() {
             Administration
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
-            Owner dashboard
+            Owner control centre
           </h1>
           <p className="mt-1 text-sm text-navy-700/70">
             Monitor orders, manage platforms and team access.
@@ -91,6 +91,25 @@ export default async function AdminPage() {
           <p className="mt-2 text-2xl font-semibold tabular-nums text-navy-950">{activePlatforms[0]?.total ?? 0}</p>
           <p className="mt-1 text-xs text-navy-700/60">Enabled for campaign intake</p>
         </div>
+      </section>
+
+      <section aria-label="Owner tools" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href="/admin/customers" className="rounded-2xl border border-navy-100 bg-white p-4 transition hover:border-navy-300 hover:bg-mist-50">
+          <p className="text-sm font-semibold text-navy-950">Customer accounts</p>
+          <p className="mt-1 text-xs text-navy-700/70">Search customers and manage account access.</p>
+        </Link>
+        <Link href="/admin/orders" className="rounded-2xl border border-navy-100 bg-white p-4 transition hover:border-navy-300 hover:bg-mist-50">
+          <p className="text-sm font-semibold text-navy-950">Orders & settlements</p>
+          <p className="mt-1 text-xs text-navy-700/70">Review campaign orders and settlement status.</p>
+        </Link>
+        <Link href="/admin/hosted-ads" className="rounded-2xl border border-navy-100 bg-white p-4 transition hover:border-navy-300 hover:bg-mist-50">
+          <p className="text-sm font-semibold text-navy-950">Hosted ad moderation</p>
+          <p className="mt-1 text-xs text-navy-700/70">Review held ads and visitor reports.</p>
+        </Link>
+        <Link href="/admin/audit" className="rounded-2xl border border-navy-100 bg-white p-4 transition hover:border-navy-300 hover:bg-mist-50">
+          <p className="text-sm font-semibold text-navy-950">Security & audit</p>
+          <p className="mt-1 text-xs text-navy-700/70">Inspect privileged account and platform activity.</p>
+        </Link>
       </section>
 
       <AdminTabs
