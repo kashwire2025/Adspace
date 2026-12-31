@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -73,12 +73,13 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
   }
 
   if (Object.keys(updates).length > 0) {
-    await db.update(users).set({
-      ...updates,
-      ...(record.status === "active" || record.status === "suspended") && record.status !== target.status
-        ? { tokenVersion: sql`${users.tokenVersion} + 1` }
-        : {},
-    }).where(eq(users.id, id));
+    await db.update(users).set(updates).where(eq(users.id, id));
+    if (
+      (record.status === "active" || record.status === "suspended") &&
+      record.status !== target.status
+    ) {
+      await bumpTokenVersion(id);
+    }
   }
 
   if (Array.isArray(record.allowed_tasks)) {
