@@ -14,7 +14,10 @@ const navItems = [
   { href: "/contact", label: "Contact support" },
   { href: "/terms", label: "Terms & Conditions" },
   { href: "/cookies", label: "Cookie Policy" },
-  { href: "/admin", label: "Admin" },
+  { href: "/admin", label: "Owner console", ownerOnly: true },
+  { href: "/admin/customers", label: "Customers", ownerOnly: true },
+  { href: "/admin/orders", label: "All orders", ownerOnly: true },
+  { href: "/admin/audit", label: "Audit log", ownerOnly: true },
 ];
 
 const roleLabels: Record<AuthUser["role"], string> = {
@@ -59,7 +62,7 @@ export function AppShell({
 
           <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
             {navItems
-              .filter((item) => item.href !== "/admin" || user.role === "owner")
+              .filter((item) => !("ownerOnly" in item) || user.role === "owner")
               .filter((item) => item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")
               .map((item) => (
               <Link
