@@ -1,4 +1,5 @@
 import { createHash, createHmac } from "node:crypto";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,11 +47,13 @@ async function s3Request(method: "PUT" | "GET" | "DELETE", url: URL, body: Uint8
 
 export async function GET(): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
-  if (process.env.APP_ENV !== "preview") return json({ error: "Not found" }, 404);
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
-  const endpoint = process.env.AWS_ENDPOINT_URL_S3?.trim();
-  const region = process.env.AWS_REGION?.trim();
+  const { env: workerEnv } = await getCloudflareContext({ async: true });
+  const bindings = workerEnv as Record<string, unknown>;
+  if (bindings.APP_ENV !== "preview") return json({ error: "Not found" }, 404);
+  const accessKeyId = typeof bindings.AWS_ACCESS_KEY_ID === "string" ? bindings.AWS_ACCESS_KEY_ID.trim() : undefined;
+  const secretAccessKey = typeof bindings.AWS_SECRET_ACCESS_KEY === "string" ? bindings.AWS_SECRET_ACCESS_KEY.trim() : undefined;
+  const endpoint = typeof bindings.AWS_ENDPOINT_URL_S3 === "string" ? bindings.AWS_ENDPOINT_URL_S3.trim() : undefined;
+  const region = typeof bindings.AWS_REGION === "string" ? bindings.AWS_REGION.trim() : undefined;
   const missing = [!accessKeyId && "AWS_ACCESS_KEY_ID", !secretAccessKey && "AWS_SECRET_ACCESS_KEY", !endpoint && "AWS_ENDPOINT_URL_S3", !region && "AWS_REGION"].filter(Boolean);
   if (missing.length) return json({ ok: false, stage: "configuration", missing }, 503);
   const env = { accessKeyId: accessKeyId!, secretAccessKey: secretAccessKey!, region: region! };
