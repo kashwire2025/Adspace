@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!(await isLoginAttemptAllowed(parsed.data.email, forwardedIp))) {
     return errorResponse("Too many attempts. Please try again later.", 429);
   }
-  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "signup", forwardedIp))) {
+  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "signup", forwardedIp, new URL(request.url).hostname))) {
     return errorResponse("Security verification failed. Please complete the challenge again.", 403);
   }
 
