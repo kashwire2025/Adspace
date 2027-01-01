@@ -49,7 +49,7 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return errorResponse("Invalid hosted ad details", 422, parsed.error.issues);
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "hosted_ad_publish", ip))) return errorResponse("Security verification failed. Please try again.", 403);
+  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "hosted_ad_publish", ip, new URL(request.url).hostname))) return errorResponse("Security verification failed. Please try again.", 403);
   let destination: URL;
   try { destination = await assertResolvablePublicDestinationUrl(parsed.data.destination_url); await assertResolvablePublicDestinationUrl(parsed.data.creative_url); }
   catch { return errorResponse("Destination and creative image must use resolvable public HTTPS URLs.", 400); }
