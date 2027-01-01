@@ -83,7 +83,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
         </dl>
       </div>
 
-      {order.status === "pending_payment" ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} /> : null}
+      {order.status === "pending_payment" ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} currency={user.country?.trim().toLowerCase() === "nigeria" ? "NGN" : "USD"} /> : null}
       <CampaignActions orderId={order.id} status={order.status} />
     </div>
   );
