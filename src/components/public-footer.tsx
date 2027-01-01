@@ -8,6 +8,7 @@ export function PublicFooter() {
         <p>&copy; {new Date().getFullYear()} Chiptrakk Ads. All rights reserved.</p>
         <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link href="/contact" className="hover:text-navy-950">Contact Us</Link>
+          <Link href="/advertising-policy" className="hover:text-navy-950">Advertising Policy</Link>
           <Link href="/terms" className="hover:text-navy-950">Terms &amp; Conditions</Link>
           <Link href="/cookies" className="hover:text-navy-950">Cookie Policy</Link>
           <CookieSettingsButton />
