@@ -20,6 +20,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   function handleSpendChange(value: string) {
     const n = Number(value);
@@ -45,7 +46,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Targeting must be a JSON object");
       targetingJson = parsed as Record<string, unknown>;
     } catch (e) {
-      setFieldErrors({ targeting_json: e instanceof Error ? e.message : "Invalid JSON" }); setSubmitting(false); return;
+      setFieldErrors({ targeting_json: e instanceof Error ? e.message : "Invalid JSON" }); setSubmitting(false); setCaptchaResetKey((key) => key + 1); return;
     }
 
     const body = {
@@ -77,7 +78,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
       }
       if (typeof json.id !== "string") { setError("The server did not return the created campaign ID."); setSubmitting(false); return; }
       router.push(`/campaigns/${json.id}`);
-    } catch { setError("Network error. Please try again."); setSubmitting(false); }
+    } catch { setError("Network error. Please try again."); setSubmitting(false); setCaptchaResetKey((key) => key + 1); }
   }
 
   return (
@@ -96,7 +97,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
         <span>I have read and agree to the <button type="button" onClick={() => setTermsOpen(true)} className="font-semibold underline underline-offset-2">Terms &amp; Conditions</button>. I understand that Adspace only charges the service fee, my ad budget is billed directly by the selected advertising platform, and Adspace service fees are non-refundable once the campaign goes live.</span>
       </label>
       {!termsAccepted ? <p className="text-xs text-navy-700/60">Acceptance is required before campaign submission.</p> : null}
-      <div><p className="mb-2 text-sm font-medium text-navy-950">Security verification</p><Turnstile action="campaign_publish" onVerify={setCaptchaToken} /></div>
+      <div><p className="mb-2 text-sm font-medium text-navy-950">Security verification</p><Turnstile action="campaign_publish" onVerify={setCaptchaToken} resetKey={captchaResetKey} /></div>
       {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
       <button type="submit" disabled={submitting || !termsAccepted || !captchaToken} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{submitting ? "Creating…" : "Create campaign"}</button>
       {termsOpen ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-navy-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Terms and Conditions"><div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-navy-100 px-4 py-3"><h2 className="font-semibold text-navy-950">Terms &amp; Conditions</h2><button type="button" onClick={() => setTermsOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 hover:bg-mist-50">Close</button></div><iframe src="/terms" title="Adspace Terms and Conditions" className="min-h-[60vh] w-full flex-1 border-0" /></div></div> : null}
