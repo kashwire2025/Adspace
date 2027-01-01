@@ -86,9 +86,9 @@ export default function AdvertisePage() {
         <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Hosted advertisement pricing</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950">Choose the listing package that fits your campaign.</h2>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950">Straightforward hosted-ad rates, charged per day.</h2>
             <p className="mt-3 text-sm leading-6 text-navy-700/75">
-              Hosted-ad package prices are quoted in US dollars. Payment gateway fees are shown separately during checkout.
+              Hosted ads are charged by the day in US dollars. Your order total is the daily rate multiplied by the number of days selected. Payment gateway fees are separate and shown at checkout.
             </p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -98,14 +98,14 @@ export default function AdvertisePage() {
                 <p className="mt-2 text-sm leading-6 text-navy-700/75">{item.description}</p>
                 <p className="mt-5"><strong className="text-3xl text-navy-950">{item.daily}</strong><span className="text-sm text-navy-700/70"> / day</span></p>
                 <dl className="mt-5 space-y-2 border-t border-navy-100 pt-4 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">14 days</dt><dd className="font-semibold text-navy-950">{item.fourteen} USD</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">30 days</dt><dd className="font-semibold text-navy-950">{item.thirty} USD</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">14-day calculated total</dt><dd className="font-semibold text-navy-950">{item.fourteen} USD</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">30-day calculated total</dt><dd className="font-semibold text-navy-950">{item.thirty} USD</dd></div>
                 </dl>
               </article>
             ))}
           </div>
           <p className="mt-5 max-w-4xl text-xs leading-5 text-navy-700/65">
-            The first selected category is included in the base package. Each additional category costs 50% of the selected tier's base daily rate, per day. Up to five categories may be selected. Applicable gateway fees are additional and are displayed at checkout.
+            The first category is included. Each additional category is charged daily at 50% of the selected tier's daily rate: $2.50/day per extra category on Standard or $7.50/day per extra category on Premium. You may select up to five categories (one included plus up to four additional categories). Duration totals above are calculated from these daily rates; they are not separate fixed-price packages. Applicable gateway fees are additional and shown at checkout.
           </p>
         </div>
       </section>
