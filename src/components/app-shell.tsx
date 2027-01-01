@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppMobileMenu } from "./app-mobile-menu";
 import type { ReactNode } from "react";
 
 import { logout } from "@/lib/actions/auth";
@@ -52,17 +53,12 @@ export function AppShell({
                 Chiptrakk Ads
               </span>
             </Link>
-            <form action={logout} className="lg:hidden">
-              <button
-                type="submit"
-                className="rounded-lg px-3 py-2 text-sm font-medium text-white/70 transition hover:bg-white/10 hover:text-white"
-              >
-                Sign out
-              </button>
-            </form>
+            <div className="lg:hidden"><AppMobileMenu items={navItems
+              .filter((item) => ownerPortal ? item.href.startsWith("/admin") : (!("ownerOnly" in item) || user.role === "owner"))
+              .filter((item) => ownerPortal || item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")} /></div>
           </div>
 
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
+          <nav className="hidden gap-1 overflow-x-auto px-3 pb-3 lg:flex lg:flex-col lg:px-5 lg:pb-10">
             {navItems
               .filter((item) => ownerPortal
                 ? item.href.startsWith("/admin")
