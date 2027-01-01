@@ -28,6 +28,7 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string;
+  country: string | null;
   role: UserRole;
   status: UserStatus;
   tokenVersion: number;
@@ -106,6 +107,7 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
       id: users.id,
       email: users.email,
       name: users.name,
+      country: users.country,
       role: users.role,
       status: users.status,
       tokenVersion: users.tokenVersion,
