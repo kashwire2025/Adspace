@@ -1,10 +1,18 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { getWebhookDb } from "@/lib/db/transaction-client";
 import { hostedAds } from "@/lib/db/schema";
 import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Browse Hosted Ads and Sponsored Listings",
+  description: "Discover sponsored products and services published by advertisers on Chiptrakk. Browse hosted advertisements by category.",
+  alternates: { canonical: "/ads" },
+  openGraph: { title: "Browse Hosted Ads and Sponsored Listings", description: "Discover sponsored products and services published by advertisers on Chiptrakk. Browse hosted advertisements by category.", url: "/ads", type: "website" },
+};
 
 export default async function HostedAdsMarketplace({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
   const params = await searchParams;
