@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { PublicShell } from "@/components/public-shell";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { robots: { index: false, follow: false, noarchive: true },
   title: "Sign in",
   description: "Sign in to your Chiptrakk Ads account.",
 };
