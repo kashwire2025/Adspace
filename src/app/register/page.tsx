@@ -5,7 +5,7 @@ import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = {
   title: "Create Account",
-  description: "Create an Adspace account.",
+  description: "Create a Chiptrakk Ads account.",
 };
 
 export default function RegisterPage() {
