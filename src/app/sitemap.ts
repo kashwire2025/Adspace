@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return publicRoutes.map((route) => ({
     url: `${siteUrl}${route}`,
-    changeFrequency: route === "" || route === "/ads" ? ("daily" as const) : ("monthly" as const),
-    priority: route === "" ? 1 : route === "/ads" ? 0.9 : 0.5,
+    changeFrequency: route === "" || route === "/ads" || route === "/advertise" ? ("daily" as const) : ("monthly" as const),
+    priority: route === "" ? 1 : route === "/ads" || route === "/advertise" ? 0.9 : 0.5,
   }));
 }
