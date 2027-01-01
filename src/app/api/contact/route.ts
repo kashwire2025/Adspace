@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return errorResponse("Please complete all contact form fields correctly.", 422);
   const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!(await isContactSubmissionAllowed(parsed.data.email, ip))) return errorResponse("Too many messages. Please try again later.", 429);
-  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "contact", ip))) return errorResponse("Security verification failed. Please try again.", 403);
+  if (!(await verifyTurnstileToken(parsed.data.turnstileToken, "contact", ip, new URL(request.url).hostname))) return errorResponse("Security verification failed. Please try again.", 403);
 
   const recipient = process.env.SUPPORT_EMAIL_ADDRESS?.trim() || process.env.EMAIL_FROM_ADDRESS?.trim();
   if (!recipient || !process.env.BREVO_API_KEY?.trim()) return errorResponse("Customer support messaging is temporarily unavailable. Please try again later.", 503);
