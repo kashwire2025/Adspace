@@ -1,3 +1,4 @@
+ALTER TABLE public.hosted_ads DROP CONSTRAINT IF EXISTS hosted_ads_duration_check;
 ALTER TABLE public.hosted_ads DROP CONSTRAINT IF EXISTS hosted_ads_duration_days_check;
 --> statement-breakpoint
 ALTER TABLE public.hosted_ads ADD CONSTRAINT hosted_ads_duration_days_check CHECK (duration_days BETWEEN 1 AND 365);
