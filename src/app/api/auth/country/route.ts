@@ -5,11 +5,12 @@ import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
+import { isIsoCountryCode } from "@/lib/countries";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z.object({ country: z.string().trim().min(2).max(80) });
+const schema = z.object({ country: z.string().length(2).refine(isIsoCountryCode) });
 
 export async function POST(request: Request): Promise<Response> {
   const auth = await requireUserApi();
@@ -18,7 +19,7 @@ export async function POST(request: Request): Promise<Response> {
   let body: unknown;
   try { body = await request.json(); } catch { return errorResponse("Invalid JSON body", 400); }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return errorResponse("Enter a valid country name.", 422);
+  if (!parsed.success) return errorResponse("Select a valid country.", 422);
   const db = getDb();
   const updated = await db.update(users).set({ country: parsed.data.country })
     .where(and(eq(users.id, auth.user.id), isNull(users.country)))
