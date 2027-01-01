@@ -30,16 +30,18 @@ const roleLabels: Record<AuthUser["role"], string> = {
 export function AppShell({
   user,
   children,
+  ownerPortal = false,
 }: {
   user: AuthUser;
   children: ReactNode;
+  ownerPortal?: boolean;
 }) {
   return (
     <div className="min-h-dvh bg-mist-50">
       <div className="lg:grid lg:min-h-dvh lg:grid-cols-[17rem_1fr]">
         <aside className="bg-navy-950 text-white">
           <div className="flex items-center justify-between px-4 py-4 lg:px-5 lg:py-6">
-            <Link href="/dashboard" className="flex items-center gap-2.5">
+            <Link href={ownerPortal ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
                 className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-bold text-navy-950"
@@ -62,8 +64,10 @@ export function AppShell({
 
           <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
             {navItems
-              .filter((item) => !("ownerOnly" in item) || user.role === "owner")
-              .filter((item) => item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")
+              .filter((item) => ownerPortal
+                ? item.href.startsWith("/admin")
+                : (!("ownerOnly" in item) || user.role === "owner"))
+              .filter((item) => ownerPortal || item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")
               .map((item) => (
               <Link
                 key={item.href}
