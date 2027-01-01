@@ -29,8 +29,10 @@ export function calculatePaystackCustomerFee(baseMinor: number, method: Paystack
   const configuredBps = process.env[`${prefix}_BPS`]?.trim();
   const configuredFixed = process.env[`${prefix}_FIXED_MINOR`]?.trim();
   const configuredCap = process.env[`${prefix}_CAP_MINOR`]?.trim();
-  const bps = configuredBps ? positiveIntegerEnv(`${prefix}_BPS`, true) : defaults.bps;
-  const fixed = configuredFixed ? positiveIntegerEnv(`${prefix}_FIXED_MINOR`) : defaults.fixed;
+  const configuredBpsValue = configuredBps ? positiveIntegerEnv(`${prefix}_BPS`, true) : defaults.bps;
+  const bps = currency === "NGN" && method === "card" ? Math.max(defaults.bps, configuredBpsValue) : configuredBpsValue;
+  const configuredFixedValue = configuredFixed ? positiveIntegerEnv(`${prefix}_FIXED_MINOR`) : defaults.fixed;
+  const fixed = currency === "NGN" && method === "card" ? Math.max(defaults.fixed, configuredFixedValue) : configuredFixedValue;
   // Do not apply a local-card cap to NGN card quotes: international cards
   // have a higher published fee and are not covered by the local NGN cap.
   const cap = currency === "NGN" && method === "card"
