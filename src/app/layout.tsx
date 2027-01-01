@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   title: { default: "Chiptrakk | Advertising Campaigns & Hosted Ads", template: "%s | Chiptrakk" },
   description: siteDescription,
   category: "advertising",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Chiptrakk",
