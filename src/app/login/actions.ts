@@ -52,6 +52,7 @@ export async function login(
     .select({
       id: users.id,
       email: users.email,
+      role: users.role,
       tokenVersion: users.tokenVersion,
       passwordHash: users.passwordHash,
       status: users.status,
@@ -67,10 +68,23 @@ export async function login(
   if (!user || !isValid || user.status !== "active" || user.deletedAt !== null) {
     return { error: "Invalid email or password." };
   }
+  const ownerPortal = formData.get("ownerPortal") === "true";
+  const host = (requestHeaders.get("host") ?? "").split(":")[0].toLowerCase();
+  const isOwnerHost = host === "ctglobal.chiptrakk.com";
+
+  if (ownerPortal && !isOwnerHost) {
+    return { error: "This owner sign-in page is not available on this website." };
+  }
+  if (isOwnerHost && (!ownerPortal || user.role !== "owner")) {
+    return { error: "Invalid email or password." };
+  }
+  if (ownerPortal && user.role !== "owner") {
+    return { error: "Invalid email or password." };
+  }
   if (!user.emailVerifiedAt) {
     return { error: "Please verify your email address before signing in." };
   }
 
   await createSession(user.id, user.tokenVersion);
-  redirect(next);
+  redirect(ownerPortal ? "/admin" : next);
 }
