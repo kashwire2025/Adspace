@@ -33,7 +33,7 @@ export function calculatePaystackCustomerFee(baseMinor: number, method: Paystack
   // amount, not merely the underlying order amount, to avoid a threshold edge.
   const percentageOnly = bps === 0 ? 0 : Math.ceil((baseMinor * bps) / (10_000 - bps));
   const grossWithoutFixed = baseMinor + percentageOnly;
-  const fixedApplies = currency !== "NGN" || configuredFixed !== undefined
+  const fixedApplies = currency !== "NGN" || Boolean(configuredFixed)
     ? true
     : grossWithoutFixed >= 250_000;
   const appliedFixed = fixedApplies ? fixed : 0;
