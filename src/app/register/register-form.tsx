@@ -11,6 +11,7 @@ export function RegisterForm() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +34,7 @@ export function RegisterForm() {
       if (!response.ok) setError(result.message ?? result.error ?? "We could not create your account. Please try again.");
       else setMessage(result.message ?? "If your account can be created, a verification email will arrive shortly.");
     } catch { setError("Network error. Please try again."); }
-    finally { setPending(false); }
+    finally { setPending(false); setCaptchaResetKey((key) => key + 1); }
   }
 
   return (
@@ -53,7 +54,7 @@ export function RegisterForm() {
             <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} className="mt-1 h-4 w-4 rounded border-navy-300" />
             <span>I have read and agree to the <button type="button" onClick={() => setTermsOpen(true)} className="font-semibold underline underline-offset-2">Terms &amp; Conditions</button>.</span>
           </label>
-          <div><p className="mb-2 text-sm font-medium text-navy-950">Security verification</p><Turnstile action="signup" onVerify={setCaptchaToken} /></div>
+          <div><p className="mb-2 text-sm font-medium text-navy-950">Security verification</p><Turnstile action="signup" onVerify={setCaptchaToken} resetKey={captchaResetKey} /></div>
           {error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
           <button type="submit" disabled={pending || !termsAccepted || !captchaToken} className="w-full rounded-lg bg-navy-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Creating account..." : "Create Account"}</button>
         </form>
