@@ -111,9 +111,9 @@ export async function POST(request: Request): Promise<Response> {
     const safeUrl = escapeHtml(verificationUrl.toString());
     const emailResult = await sendTransactionalEmail({
       to: { email: parsed.data.email, name: parsed.data.name },
-      subject: "Verify your Adspace email",
-      htmlContent: `<p>Hello ${safeName},</p><p>Confirm your email address to finish creating your Adspace account.</p><p><a href="${safeUrl}">Verify email address</a></p><p>This link expires in one hour. If you did not create this account, you can ignore this message.</p>`,
-      textContent: `Hello ${parsed.data.name},\n\nVerify your Adspace email: ${verificationUrl.toString()}\n\nThis link expires in one hour. If you did not create this account, ignore this message.`,
+      subject: "Verify your Chiptrakk Ads email",
+      htmlContent: `<p>Hello ${safeName},</p><p>Confirm your email address to finish creating your Chiptrakk Ads account.</p><p><a href="${safeUrl}">Verify email address</a></p><p>This link expires in one hour. If you did not create this account, you can ignore this message.</p>`,
+      textContent: `Hello ${parsed.data.name},\n\nVerify your Chiptrakk Ads email: ${verificationUrl.toString()}\n\nThis link expires in one hour. If you did not create this account, ignore this message.`,
     });
     if (!emailResult.ok) throw new Error("Verification email could not be delivered");
   } catch (error) {
