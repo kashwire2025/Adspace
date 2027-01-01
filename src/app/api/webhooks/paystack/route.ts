@@ -18,11 +18,14 @@ export async function POST(request: Request): Promise<Response> {
   const rawBody = await request.text();
   if (rawBody.length > 64 * 1024) return errorResponse("Webhook body too large", 413);
 
-  const signature = request.headers.get("x-paystack-signature");
-  const webhookSecret = process.env.PAYSTACK_SECRET_KEY?.trim();
-  if (!signature || !webhookSecret || !verifyPaystackWebhookSignature(rawBody, signature, webhookSecret)) {
-    return errorResponse("Invalid Paystack webhook signature", 401);
-  }
+  const currentSignature = request.headers.get("paystack-signature");
+  const legacySignature = request.headers.get("x-paystack-signature");
+  const currentSigningSecret = process.env.PAYSTACK_WEBHOOK_SECRET?.trim();
+  const legacyApiSecret = process.env.PAYSTACK_SECRET_KEY?.trim();
+  const signatureValid = currentSignature
+    ? Boolean(currentSigningSecret && verifyPaystackWebhookSignature(rawBody, currentSignature, currentSigningSecret))
+    : Boolean(legacySignature && legacyApiSecret && verifyPaystackWebhookSignature(rawBody, legacySignature, legacyApiSecret));
+  if (!signatureValid) return errorResponse("Invalid Paystack webhook signature", 401);
 
   let event: PaystackEvent;
   try {
