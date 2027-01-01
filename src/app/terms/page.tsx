@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PublicShell } from "@/components/public-shell";
 import { ACTIVE_TERMS_VERSION, TERMS_LAST_UPDATED } from "@/lib/terms";
 
-export const metadata: Metadata = { title: "Terms & Conditions", description: "Terms governing use of Chiptrakk Ads and campaign services." };
+export const metadata: Metadata = { title: "Terms & Conditions", description: "Read the terms governing Chiptrakk accounts, advertising campaigns, hosted advertisements, service fees and payments.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms & Conditions", description: "Read the terms governing Chiptrakk accounts, advertising campaigns, hosted advertisements, service fees and payments.", url: "/terms", type: "article" } };
 
 export default function TermsPage() {
   return <PublicShell><article className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
