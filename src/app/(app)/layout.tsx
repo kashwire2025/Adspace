@@ -11,9 +11,10 @@ export default async function AppLayout({
 }) {
   const user = await requireUser();
   const host = (await headers()).get("host")?.split(":")[0].toLowerCase();
-  if (host === "ctglobal.chiptrakk.com" && user.role !== "owner") {
+  const ownerPortal = host === "ctglobal.chiptrakk.com";
+  if (ownerPortal && user.role !== "owner") {
     redirect("/owner-login");
   }
 
-  return <AppShell user={user}>{children}</AppShell>;
+  return <AppShell user={user} ownerPortal={ownerPortal}>{children}</AppShell>;
 }
