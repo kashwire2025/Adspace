@@ -21,7 +21,6 @@ export const dynamic = "force-dynamic";
 
 const inputSchema = z.object({
   method: z.enum(["card", "bank_transfer", "ussd"]),
-  currency: z.enum(["USD", "NGN"]),
   idempotency_key: z.string().uuid(),
 });
 
@@ -43,7 +42,10 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
   const parsed = inputSchema.safeParse(body);
   if (!parsed.success) return errorResponse("Invalid payment selection", 422, parsed.error.issues);
 
-  const { method, currency, idempotency_key: idempotencyKey } = parsed.data;
+  const { method, idempotency_key: idempotencyKey } = parsed.data;
+  // The registered account country is authoritative; never trust a currency
+  // supplied by the browser or infer country from the request IP.
+  const currency: PaystackCurrency = user.country === "NG" ? "NGN" : "USD";
   if (method !== "card" && currency !== "NGN") {
     return errorResponse("Bank transfer and USSD checkout are currently available only for NGN payments.", 422);
   }

@@ -22,9 +22,8 @@ function money(minor: number, currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(minor / 100);
 }
 
-export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; adSpendCents: number }) {
+export function PaymentCheckout({ orderId, adSpendCents, currency }: { orderId: string; adSpendCents: number; currency: "USD" | "NGN" }) {
   const [method, setMethod] = useState<"card" | "bank_transfer" | "ussd">("card");
-  const [currency, setCurrency] = useState<"USD" | "NGN">("USD");
   const [quote, setQuote] = useState<PaymentQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +40,6 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           method,
-          currency,
           idempotency_key: idempotencyKey.current,
         }),
       });
@@ -73,26 +71,14 @@ export function PaymentCheckout({ orderId, adSpendCents }: { orderId: string; ad
           <select value={method} onChange={(event) => {
             const next = event.target.value as typeof method;
             setMethod(next);
-            if (next !== "card") setCurrency("NGN");
             setQuote(null);
             idempotencyKey.current = null;
           }} className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm">
             <option value="card">Card / Google Pay</option>
-            <option value="bank_transfer">Bank transfer (virtual account, NGN)</option>
-            <option value="ussd">USSD (NGN)</option>
+{currency === "NGN" ? <><option value="bank_transfer">Bank transfer (virtual account, NGN)</option><option value="ussd">USSD (NGN)</option></> : null}
           </select>
         </label>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-navy-950">Checkout currency</span>
-          <select value={currency} disabled={method !== "card"} onChange={(event) => {
-            setCurrency(event.target.value as typeof currency);
-            setQuote(null);
-            idempotencyKey.current = null;
-          }} className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm disabled:bg-mist-50">
-            <option value="USD">USD</option>
-            <option value="NGN">NGN</option>
-          </select>
-        </label>
+        <div className="block space-y-1.5"><span className="text-sm font-medium text-navy-950">Checkout currency</span><p className="rounded-xl border border-navy-200 bg-mist-50 px-3 py-2.5 text-sm text-navy-950">{currency} · Based on your registered country</p></div>
       </div>
       <p className="text-xs text-navy-700/60">
         Google Pay appears within Paystack Checkout when enabled for the merchant and supported by the customer’s device and card. Bank transfer uses a temporary Paystack transfer account. Bank transfer and USSD depend on merchant eligibility.

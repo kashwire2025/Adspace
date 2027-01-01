@@ -10,12 +10,14 @@ import { isLoginAttemptAllowed } from "@/lib/security/login-rate-limit";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import { ACTIVE_TERMS_VERSION, TERMS_ACCEPTANCE_ERROR } from "@/lib/terms";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
+import { isIsoCountryCode } from "@/lib/countries";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(80),
+  country: z.string().length(2).refine(isIsoCountryCode),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(12).max(128),
   termsAccepted: z.literal(true),
@@ -46,7 +48,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const parsed = registrationSchema.safeParse(body);
-  if (!parsed.success) return errorResponse("Enter a valid name, email, and password of at least 12 characters.", 422);
+  if (!parsed.success) return errorResponse("Enter a valid name, country, email, and password of at least 12 characters.", 422);
 
   const forwardedIp = request.headers.get("cf-connecting-ip")
     ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
@@ -67,6 +69,7 @@ export async function POST(request: Request): Promise<Response> {
     const created = await db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values({
         name: parsed.data.name,
+        country: parsed.data.country,
         email: parsed.data.email,
         passwordHash: hashPassword(parsed.data.password),
         role: "user",

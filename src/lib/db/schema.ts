@@ -48,6 +48,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
     name: text("name").notNull(),
+    country: char("country", { length: 2 }),
     role: userRoleEnum("role").notNull().default("user"),
     status: userStatusEnum("status").notNull().default("active"),
     tokenVersion: integer("token_version").notNull().default(1),
@@ -59,6 +60,7 @@ export const users = pgTable(
   },
   (table) => [
     check("users_token_version_check", sql`token_version >= 1`),
+    check("users_country_code_check", sql`country IS NULL OR country ~ '^[A-Z]{2}$'`),
     uniqueIndex("users_email_key").on(table.email),
   ],
 );
@@ -211,6 +213,7 @@ export const paymentAttempts = pgTable(
     uniqueIndex("payment_attempts_provider_ref_key").on(table.providerRef),
     uniqueIndex("payment_attempts_idempotency_key_key").on(table.idempotencyKey),
     index("idx_payment_attempts_order_created").on(table.orderId, table.createdAt.desc()),
+    uniqueIndex("payment_attempts_one_active_per_order_idx").on(table.orderId).where(sql`${table.status} IN ('initializing', 'initialized')`),
   ],
 );
 
@@ -366,6 +369,7 @@ export const hostedAdPaymentAttempts = pgTable(
     uniqueIndex("hosted_ad_payment_provider_ref_key").on(table.providerRef),
     uniqueIndex("hosted_ad_payment_idempotency_key_key").on(table.idempotencyKey),
     index("idx_hosted_ad_payment_ad").on(table.hostedAdId, table.createdAt.desc()),
+    uniqueIndex("hosted_ad_payment_attempts_one_active_per_ad_idx").on(table.hostedAdId).where(sql`${table.status} IN ('initializing', 'initialized')`),
   ],
 );
 

@@ -1,9 +1,11 @@
 import "server-only";
 
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import type { PaystackCurrency, PaystackMethod } from "./paystack-types";
+export { calculatePaystackCustomerFee } from "./paystack-fees";
+export { verifyPaystackWebhookSignature } from "./paystack-webhook-signature";
 
-export type PaystackMethod = "card" | "bank_transfer" | "ussd";
-export type PaystackCurrency = "USD" | "NGN";
+export type { PaystackCurrency, PaystackMethod } from "./paystack-types";
 
 export type PaystackTransferInstructions = { accountName: string; accountNumber: string; bankName: string; expiresAt: string };
 
@@ -11,29 +13,6 @@ export function getPaystackSecret(): string {
   const secret = process.env.PAYSTACK_SECRET_KEY?.trim();
   if (!secret) throw new Error("Paystack is not configured: PAYSTACK_SECRET_KEY is missing.");
   return secret;
-}
-
-function positiveIntegerEnv(name: string, required = false): number {
-  const raw = process.env[name]?.trim();
-  if (!raw) {
-    if (required) throw new Error(`Missing required payment fee configuration: ${name}`);
-    return 0;
-  }
-  const value = Number(raw);
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`Invalid payment fee configuration: ${name}`);
-  return value;
-}
-
-export function calculatePaystackCustomerFee(baseMinor: number, method: PaystackMethod, currency: PaystackCurrency): number {
-  if (!Number.isSafeInteger(baseMinor) || baseMinor <= 0) throw new RangeError("Payment amount must be a positive integer.");
-  const prefix = `PAYSTACK_FEE_${method.toUpperCase()}_${currency}`;
-  const bps = positiveIntegerEnv(`${prefix}_BPS`, true);
-  const fixed = positiveIntegerEnv(`${prefix}_FIXED_MINOR`);
-  const cap = positiveIntegerEnv(`${prefix}_CAP_MINOR`);
-  if (bps > 5_000) throw new Error("Configured Paystack fee percentage is outside the supported range.");
-  const grossedPercentage = bps === 0 ? 0 : Math.floor(((baseMinor + fixed) * bps + (10_000 - bps) - 1) / (10_000 - bps));
-  const fee = grossedPercentage + fixed;
-  return cap > 0 ? Math.min(fee, cap) : fee;
 }
 
 export async function getUsdToNgnRate(): Promise<{ rate: number; quotedAt: Date; source: string }> {
@@ -147,12 +126,4 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
     amount: payload.data.amount,
     currency: payload.data.currency,
   };
-}
-
-export function verifyPaystackWebhookSignature(rawBody: string, signatureHeader: string, secret: string): boolean {
-  const candidate = signatureHeader.trim().replace(/^(sha512|v1)=/i, "");
-  if (!/^[0-9a-f]{128}$/i.test(candidate)) return false;
-  const expected = createHmac("sha512", secret).update(rawBody).digest();
-  const provided = Buffer.from(candidate, "hex");
-  return provided.length === expected.length && timingSafeEqual(expected, provided);
 }
