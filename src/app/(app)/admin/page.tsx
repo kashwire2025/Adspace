@@ -59,7 +59,7 @@ export default async function AdminPage() {
             Administration
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
-            Owner control centre
+            Super Admin control centre
           </h1>
           <p className="mt-1 text-sm text-navy-700/70">
             Monitor orders, manage platforms and team access.
