@@ -1,7 +1,6 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { calculatePaystackCustomerFee } from "./paystack-fees";
 import type { PaystackCurrency, PaystackMethod } from "./paystack-types";
 export { calculatePaystackCustomerFee } from "./paystack-fees";
 export { verifyPaystackWebhookSignature } from "./paystack-webhook-signature";
