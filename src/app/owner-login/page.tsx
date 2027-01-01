@@ -1,3 +1,6 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+
 import { LoginForm } from "@/app/login/login-form";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +10,10 @@ export const metadata = {
   description: "Restricted Chiptrakk Ads owner administration sign in.",
 };
 
-export default function OwnerLoginPage() {
+export default async function OwnerLoginPage() {
+  const host = (await headers()).get("host")?.split(":")[0].toLowerCase();
+  if (host !== "ctglobal.chiptrakk.com") redirect("/");
+
   return (
     <main className="flex min-h-dvh items-center justify-center bg-mist-50 px-4 py-12">
       <div className="w-full max-w-md space-y-5">
