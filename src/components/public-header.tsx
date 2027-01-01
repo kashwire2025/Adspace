@@ -3,41 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
-
-const navigationGroups = [
-  {
-    title: "Explore Chiptrakk Ads",
-    links: [
-      { href: "/#features", label: "Product" },
-      { href: "/#platforms", label: "Platforms" },
-      { href: "/#pricing", label: "Pricing" },
-      { href: "/#contact", label: "Contact" },
-      { href: "/contact", label: "Customer support" },
-    ],
-  },
-  {
-    title: "Advertising",
-    links: [
-      { href: "/ads", label: "Browse all hosted ads" },
-      { href: "/ads/new", label: "Advertise on Chiptrakk Ads" },
-      { href: "/advertising-policy", label: "Advertising policy" },
-    ],
-  },
-  {
-    title: "Your account",
-    links: [
-      { href: "/login", label: "Sign in" },
-      { href: "/register", label: "Create account" },
-    ],
-  },
-  {
-    title: "Policies",
-    links: [
-      { href: "/terms", label: "Terms & Conditions" },
-      { href: "/cookies", label: "Cookie policy" },
-    ],
-  },
+const navigationLinks = [
+  { href: "/", label: "Home" },
+  { href: "/ads", label: "Browse Ads" },
+  { href: "/ads/new", label: "Advertise" },
+  { href: "/#platforms", label: "Platforms" },
+  { href: "/#pricing", label: "Pricing" },
+  { href: "/contact", label: "Contact & Support" },
+  { href: "/login", label: "Sign in" },
+  { href: "/register", label: "Create Account", prominent: true },
 ];
 
 export function PublicHeader() {
@@ -70,31 +44,25 @@ export function PublicHeader() {
 
       {open && (
         <nav id="site-navigation-menu" aria-label="Site navigation" className="border-t border-navy-100 bg-white shadow-xl">
-          <div className="mx-auto grid max-h-[calc(100dvh-4rem)] w-full max-w-6xl grid-cols-1 gap-x-10 gap-y-7 overflow-y-auto px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-8">
-            {navigationGroups.map((group) => (
-              <section key={group.title} aria-labelledby={`menu-${group.title.replaceAll(" ", "-").toLowerCase()}`}>
-                <h2 id={`menu-${group.title.replaceAll(" ", "-").toLowerCase()}`} className="mb-2 text-xs font-bold uppercase tracking-wider text-navy-700/55">{group.title}</h2>
-                <ul className="space-y-1">
-                  {group.links.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2 text-sm font-medium text-navy-800 transition hover:bg-navy-50 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500">{item.label}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-
-            <section className="sm:col-span-2 lg:col-span-2" aria-labelledby="menu-ad-categories">
-              <h2 id="menu-ad-categories" className="mb-2 text-xs font-bold uppercase tracking-wider text-navy-700/55">Advertising categories</h2>
-              <p className="mb-3 text-xs text-navy-700/65">Choose a category to browse matching sponsored listings.</p>
-              <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                {HOSTED_AD_CATEGORIES.map((category) => (
-                  <li key={category.id}>
-                    <Link href={`/ads?category=${category.id}`} onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2 text-sm font-medium text-navy-800 transition hover:bg-navy-50 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500">{category.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
+          <div className="mx-auto max-h-[calc(100dvh-4rem)] w-full max-w-6xl overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-4">
+              {navigationLinks.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={item.prominent
+                      ? "block rounded-lg bg-navy-950 px-3 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"
+                      : "block rounded-lg px-3 py-3 text-sm font-medium text-navy-800 transition hover:bg-navy-50 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 border-t border-navy-100 pt-3 text-xs text-navy-700/60">
+              Browse all advertising categories on the <Link href="/ads#categories" onClick={() => setOpen(false)} className="font-semibold text-navy-800 underline underline-offset-2">Browse Ads</Link> page.
+            </p>
           </div>
         </nav>
       )}
