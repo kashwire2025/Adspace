@@ -74,9 +74,9 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
           }
           setFieldErrors(errs);
         }
-        setError(json.message ?? json.error ?? "Order creation failed"); setSubmitting(false); return;
+        setError(json.message ?? json.error ?? "Order creation failed"); setSubmitting(false); setCaptchaResetKey((key) => key + 1); return;
       }
-      if (typeof json.id !== "string") { setError("The server did not return the created campaign ID."); setSubmitting(false); return; }
+      if (typeof json.id !== "string") { setError("The server did not return the created campaign ID."); setSubmitting(false); setCaptchaResetKey((key) => key + 1); return; }
       router.push(`/campaigns/${json.id}`);
     } catch { setError("Network error. Please try again."); setSubmitting(false); setCaptchaResetKey((key) => key + 1); }
   }
