@@ -9,6 +9,7 @@ import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/auth/password";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { isLoginAttemptAllowed } from "@/lib/security/login-rate-limit";
+import { isOwnerPortalLoginAllowed, OWNER_PORTAL_HOST } from "@/lib/auth/owner-portal";
 
 type LoginState = { error: string } | null;
 
@@ -70,16 +71,13 @@ export async function login(
   }
   const ownerPortal = formData.get("ownerPortal") === "true";
   const host = (requestHeaders.get("host") ?? "").split(":")[0].toLowerCase();
-  const isOwnerHost = host === "ctglobal.chiptrakk.com";
 
-  if (ownerPortal && !isOwnerHost) {
-    return { error: "This owner sign-in page is not available on this website." };
-  }
-  if (isOwnerHost && (!ownerPortal || user.role !== "owner")) {
-    return { error: "Invalid email or password." };
-  }
-  if (ownerPortal && user.role !== "owner") {
-    return { error: "Invalid email or password." };
+  if (!isOwnerPortalLoginAllowed({ host, ownerPortal, role: user.role })) {
+    return {
+      error: ownerPortal && host !== OWNER_PORTAL_HOST
+        ? "This owner sign-in page is not available on this website."
+        : "Invalid email or password.",
+    };
   }
   if (!user.emailVerifiedAt) {
     return { error: "Please verify your email address before signing in." };
