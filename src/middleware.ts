@@ -21,6 +21,19 @@ function redirectToLogin(request: NextRequest): NextResponse {
  */
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+  const host = request.nextUrl.hostname.toLowerCase();
+  if (host === "ctglobal.chiptrakk.com") {
+    if (pathname === "/") {
+      const ownerUrl = request.nextUrl.clone();
+      ownerUrl.pathname = "/owner-login";
+      return NextResponse.rewrite(ownerUrl);
+    }
+    if (pathname === "/login") {
+      const ownerUrl = request.nextUrl.clone();
+      ownerUrl.pathname = "/";
+      return NextResponse.redirect(ownerUrl);
+    }
+  }
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
