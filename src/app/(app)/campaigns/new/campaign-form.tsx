@@ -110,6 +110,7 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
         </div>
         <Field label="Gender"><select name="targeting_gender" defaultValue="all" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"><option value="all">All audiences</option><option value="male">Men</option><option value="female">Women</option></select></Field>
         <Field label="Interests and audience topics"><input name="targeting_interests" placeholder="e.g. sports, fashion, technology" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /><p className="text-xs text-navy-700/60">Separate interests with commas. These are campaign preferences, not a guarantee of platform targeting availability.</p></Field>
+        {fieldErrors.targeting_json ? <p role="alert" className="text-sm text-red-600">{fieldErrors.targeting_json}</p> : null}
       </section>
       <label className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-white p-4 text-sm text-navy-700/85">
         <input type="checkbox" name="terms_accepted" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 rounded border-navy-300" />
