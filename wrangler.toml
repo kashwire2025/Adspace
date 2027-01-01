@@ -8,6 +8,7 @@ preview_urls = true
 required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY", "TURNSTILE_SECRET_KEY"]
 [vars]
 TURNSTILE_SITE_KEY = "0x4AAAAAAHH2G75nz-pLOvVw"
+APP_BASE_URL = "https://chiptrakk.com"
 
 [observability]
 enabled = true

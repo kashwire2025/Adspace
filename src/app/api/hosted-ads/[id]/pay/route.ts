@@ -39,8 +39,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (activeAttempt) return errorResponse("A payment session is already being prepared for this ad. Please retry shortly.", 409);
   let attemptId: string | null = null;
   try {
-    const base = process.env.APP_BASE_URL?.trim();
-    if (!base || new URL(base).protocol !== "https:") throw new Error("APP_BASE_URL must be configured with HTTPS.");
+    const base = process.env.APP_BASE_URL?.trim() || new URL(request.url).origin;
+    const baseUrl = new URL(base);
+    if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) throw new Error("APP_BASE_URL must be configured with HTTPS.");
     const gatewayFee = calculatePaystackCustomerFee(ad.priceCents, "card", "USD");
     const amount = ad.priceCents + gatewayFee;
     const reference = makePaystackReference();
@@ -52,7 +53,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     const checkout = await initializePaystackTransaction({
       email: auth.user.email, amountMinor: amount, currency: "USD", reference,
-      callbackUrl: new URL(`/ads/${ad.id}/checkout?payment=paystack`, base).toString(),
+      callbackUrl: new URL(`/ads/${ad.id}/checkout?payment=paystack`, baseUrl.origin).toString(),
       method: "card", orderId: ad.id, attemptId,
     });
     await db.update(hostedAdPaymentAttempts).set({ checkoutUrl: checkout.authorizationUrl, status: "initialized", updatedAt: new Date() }).where(eq(hostedAdPaymentAttempts.id, attemptId));

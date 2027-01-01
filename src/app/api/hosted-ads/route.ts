@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 const categoryIds = HOSTED_AD_CATEGORIES.map((item) => item.id);
 const schema = z.object({
+  tier: z.enum(["standard", "premium"]),
   title: z.string().trim().min(5).max(90),
   description: z.string().trim().min(20).max(1200),
   destination_url: z.string().trim().min(8).max(2048),
@@ -49,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
   try { form = await request.formData(); } catch { return errorResponse("Invalid form submission", 400); }
   const parsed = schema.safeParse({
     title: form.get("title"), description: form.get("description"),
-    destination_url: form.get("destination_url"), categories: form.getAll("categories"),
+    destination_url: form.get("destination_url"), categories: form.getAll("categories"), tier: form.get("tier"),
     duration_days: Number(form.get("duration_days")), terms_accepted: form.get("terms_accepted"),
     turnstileToken: form.get("turnstileToken"),
   });
@@ -70,7 +71,7 @@ export async function POST(request: Request): Promise<Response> {
   catch { return errorResponse("Destination must be a resolvable public HTTPS URL.", 400); }
 
   let quote;
-  try { quote = calculateHostedAdPrice(parsed.data.duration_days, parsed.data.categories.length); }
+  try { quote = calculateHostedAdPrice(parsed.data.tier, parsed.data.duration_days, parsed.data.categories.length); }
   catch { return errorResponse("Invalid package selection.", 400); }
 
   let uploaded: { fileId: string; url: string };
@@ -94,7 +95,7 @@ export async function POST(request: Request): Promise<Response> {
     const [ad] = await db.insert(hostedAds).values({
       advertiserId: auth.user.id, title: parsed.data.title, description: parsed.data.description,
       destinationUrl: destination.href, creativeUrl: uploaded.url, creativeFileId: uploaded.fileId,
-      categories: parsed.data.categories, durationDays: parsed.data.duration_days,
+      categories: parsed.data.categories, packageTier: parsed.data.tier, durationDays: parsed.data.duration_days,
       priceCents: quote.totalPriceCents, currency: "USD", status: "pending_payment",
       moderationReason: screening.decision === "review" ? screening.reason : null,
     }).returning({ id: hostedAds.id, priceCents: hostedAds.priceCents, currency: hostedAds.currency, status: hostedAds.status });
