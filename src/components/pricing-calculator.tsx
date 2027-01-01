@@ -36,7 +36,7 @@ export function PricingCalculator() {
     <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-sm sm:p-8">
       <div className="max-w-xl">
         <label htmlFor="ad-spend" className="block text-sm font-semibold text-navy-950">
-          Estimate Adspace fees
+          Estimate Chiptrakk Ads fees
         </label>
         <p className="mt-1 text-sm text-navy-700/70">
           Enter your advertising budget in USD. The advertising budget is paid separately to the selected ad platform.
