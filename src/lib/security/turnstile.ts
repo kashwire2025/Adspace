@@ -7,12 +7,6 @@ type TurnstileResponse = {
   "error-codes"?: string[];
 };
 
-const ALLOWED_HOSTNAMES = new Set([
-  "adspace.happysportnews.workers.dev",
-  "a8056a24-adspace.happysportnews.workers.dev",
-  "security-fixes-adspace.happysportnews.workers.dev",
-]);
-
 export async function verifyTurnstileToken(
   token: unknown,
   expectedAction: "signup" | "campaign_publish" | "hosted_ad_publish" | "contact",
@@ -20,9 +14,8 @@ export async function verifyTurnstileToken(
   expectedHostname?: string,
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  if (!secret || typeof token !== "string" || token.length < 10 || token.length > 2_048) {
-    return false;
-  }
+  if (!secret || typeof token !== "string" || token.length < 10 || token.length > 2_048
+    || !expectedHostname || expectedHostname.length > 253) return false;
 
   const body = new URLSearchParams({ secret, response: token });
   if (remoteIp && remoteIp !== "unknown") body.set("remoteip", remoteIp);
@@ -37,11 +30,9 @@ export async function verifyTurnstileToken(
     });
     if (!response.ok) return false;
     const result = await response.json() as TurnstileResponse;
-    const hostnameAllowed = typeof result.hostname === "string"
-      && (expectedHostname
-        ? result.hostname === expectedHostname
-        : ALLOWED_HOSTNAMES.has(result.hostname));
-    return result.success === true && hostnameAllowed && result.action === expectedAction;
+    return result.success === true
+      && result.hostname === expectedHostname
+      && result.action === expectedAction;
   } catch (error) {
     console.error("Turnstile verification failed", error instanceof Error ? error.name : "unknown");
     return false;
