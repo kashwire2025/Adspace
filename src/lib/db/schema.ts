@@ -320,6 +320,8 @@ export const hostedAds = pgTable(
     creativeFileId: text("creative_file_id"),
     categories: jsonb("categories").$type<string[]>().notNull(),
     packageTier: text("package_tier"),
+    publicContactEmail: text("public_contact_email"),
+    showPublicContactEmail: boolean("show_public_contact_email").notNull().default(false),
     durationDays: integer("duration_days").notNull(),
     priceCents: integer("price_cents").notNull(),
     currency: char("currency", { length: 3 }).notNull().default("USD"),
@@ -332,7 +334,8 @@ export const hostedAds = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check("hosted_ads_duration_check", sql`duration_days IN (14, 30)`),
+    check("hosted_ads_duration_days_check", sql`duration_days BETWEEN 1 AND 365`),
+    check("hosted_ads_public_contact_email_check", sql`show_public_contact_email = false OR public_contact_email IS NOT NULL`),
     check("hosted_ads_package_tier_check", sql`package_tier IS NULL OR package_tier IN ('standard', 'premium')`),
     check("hosted_ads_price_check", sql`price_cents > 0`),
     index("idx_hosted_ads_public").on(table.status, table.expiresAt, table.publishedAt),
