@@ -13,7 +13,7 @@ export function HostedAdForm() {
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const quote = categories.length ? calculateHostedAdPrice(tier, duration, categories.length) : null;
+  const quote = categories.length && Number.isInteger(duration) && duration >= 1 && duration <= 365 ? calculateHostedAdPrice(tier, duration, categories.length) : null;
 
   function toggle(id: string) {
     setCategories((old) => old.includes(id) ? old.filter((x) => x !== id) : old.length < 5 ? [...old, id] : old);
