@@ -10,8 +10,9 @@ export function HostedAdCheckout({ id, priceCents }: { id: string; priceCents: n
     setBusy(true); setError("");
     try {
       const response=await fetch(`/api/hosted-ads/${id}/pay`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({method:"card",idempotency_key:crypto.randomUUID()})});
-      const data=await response.json() as Partial<Quote> & {error?:string};
-      if(!response.ok || typeof data.authorization_url!=="string" || typeof data.amount!=="number" || typeof data.package_cost!=="number" || typeof data.gateway_fee!=="number") throw new Error(data.error ?? "Payment could not be started.");
+      const contentType=response.headers.get("content-type") ?? "";
+      const data=contentType.includes("application/json") ? await response.json().catch(() => null) as (Partial<Quote> & {error?:string}) | null : null;
+      if(!response.ok || !data || typeof data.authorization_url!=="string" || typeof data.amount!=="number" || typeof data.package_cost!=="number" || typeof data.gateway_fee!=="number") throw new Error(data?.error ?? `Payment could not be started (HTTP ${response.status}). Please retry or contact support.`);
       setQuote(data as Quote);
     } catch(e) { setError(e instanceof Error ? e.message : "Payment failed."); }
     finally {setBusy(false);}
