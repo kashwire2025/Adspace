@@ -106,6 +106,12 @@ export default async function HomePage() {
               >
                 Create Account
               </Link>
+              <Link
+                href="/advertise"
+                className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Advertising options
+              </Link>
               <a
                 href="#platforms"
                 className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
