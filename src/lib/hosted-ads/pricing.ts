@@ -2,8 +2,9 @@ export const HOSTED_AD_CATEGORY_LIMIT = 5 as const;
 
 export const HOSTED_AD_DAILY_RATES_CENTS = { standard: 500, premium: 1_500 } as const;
 export type HostedAdTier = keyof typeof HOSTED_AD_DAILY_RATES_CENTS;
-export const HOSTED_AD_DURATIONS = [14, 30] as const;
-export type HostedAdDurationDays = (typeof HOSTED_AD_DURATIONS)[number];
+export const HOSTED_AD_MIN_DURATION_DAYS = 1 as const;
+export const HOSTED_AD_MAX_DURATION_DAYS = 365 as const;
+export type HostedAdDurationDays = number;
 
 export const HOSTED_AD_CATEGORIES = [
   { id: "technology", label: "Technology" }, { id: "fashion", label: "Fashion" },
@@ -28,7 +29,7 @@ export type HostedAdPriceQuote = {
 /** First category is charged at the full daily rate; each extra category at 50%. */
 export function calculateHostedAdPrice(tier: HostedAdTier, durationDays: HostedAdDurationDays, categoryCount: number): HostedAdPriceQuote {
   if (!(tier in HOSTED_AD_DAILY_RATES_CENTS)) throw new RangeError("Select Standard or Premium.");
-  if (durationDays !== 14 && durationDays !== 30) throw new RangeError("Hosted ad duration must be 14 or 30 days");
+  if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) throw new RangeError("Hosted ad duration must be a whole number from 1 to 365 days");
   if (!Number.isInteger(categoryCount) || categoryCount < 1 || categoryCount > HOSTED_AD_CATEGORY_LIMIT) throw new RangeError(`Select between 1 and ${HOSTED_AD_CATEGORY_LIMIT} categories`);
   const dailyRateCents = HOSTED_AD_DAILY_RATES_CENTS[tier];
   const basePriceCents = dailyRateCents * durationDays;
