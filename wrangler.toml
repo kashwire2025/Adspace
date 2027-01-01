@@ -1,8 +1,116 @@
-name = "adspace"
+name = "chiptrakk"
 main = ".open-next/worker.js"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
+preview_urls = true
+
+[secrets]
+required = ["DATABASE_URL", "SESSION_SECRET", "PAYMENT_WEBHOOK_SECRET", "BREVO_API_KEY", "TURNSTILE_SECRET_KEY"]
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAHH2G75nz-pLOvVw"
+
+[observability]
+enabled = true
+head_sampling_rate = 1.0
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1.0
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+persist = true
+
+[previews]
+[previews.vars]
+APP_ENV = "preview"
+TURNSTILE_SITE_KEY = "0x4AAAAAAHH2G75nz-pLOvVw"
+
+[previews.observability]
+enabled = true
+head_sampling_rate = 1.0
+redact_query_string = true
+
+[previews.observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 1.0
+persist = true
+
+[previews.observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+persist = true
+
+[[previews.ratelimits]]
+name = "LOGIN_IP_LIMITER"
+namespace_id = "2026122811"
+
+[previews.ratelimits.simple]
+limit = 10
+period = 60
+
+[[previews.ratelimits]]
+name = "CONTACT_IP_LIMITER"
+namespace_id = "2026122911"
+
+[previews.ratelimits.simple]
+limit = 5
+period = 60
+
+[[previews.ratelimits]]
+name = "CONTACT_EMAIL_LIMITER"
+namespace_id = "2026122912"
+
+[previews.ratelimits.simple]
+limit = 3
+period = 60
+
+[[previews.ratelimits]]
+name = "LOGIN_EMAIL_LIMITER"
+namespace_id = "2026122812"
+
+[previews.ratelimits.simple]
+limit = 5
+period = 60
 
 [assets]
 directory = ".open-next/assets"
 binding = "ASSETS"
+
+# Approximate per-location protection for credential-stuffing and targeted guessing.
+[[ratelimits]]
+name = "LOGIN_IP_LIMITER"
+namespace_id = "2026122801"
+
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "CONTACT_IP_LIMITER"
+namespace_id = "2026122901"
+
+[ratelimits.simple]
+limit = 5
+period = 60
+
+[[ratelimits]]
+name = "CONTACT_EMAIL_LIMITER"
+namespace_id = "2026122902"
+
+[ratelimits.simple]
+limit = 3
+period = 60
+
+[[ratelimits]]
+name = "LOGIN_EMAIL_LIMITER"
+namespace_id = "2026122802"
+
+[ratelimits.simple]
+limit = 5
+period = 60

@@ -52,7 +52,7 @@ export const createOrderSchema = z.object({
     .int()
     .min(MIN_AD_SPEND_CENTS, "Ad spend must be at least $50.00")
     .max(MAX_AD_SPEND_CENTS),
-  currency: currencySchema,
+  currency: currencySchema.refine((value) => value === "USD", "Campaign advertising budgets are currently denominated in USD."),
   terms_accepted: z.literal(true),
 });
 

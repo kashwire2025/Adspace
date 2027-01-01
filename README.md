@@ -1,4 +1,4 @@
-# Adspace
+# Chiptrakk Ads
 
 Pay-per-campaign advertising PWA built with Next.js (App Router), strict
 TypeScript, Tailwind CSS, Drizzle ORM, and Neon PostgreSQL.
@@ -7,7 +7,7 @@ Stage 1 includes the database schema, SQL migrations, bootstrap seed,
 auth/session helpers, PWA manifest/service worker, app shell, and protected
 login/dashboard/orders routes with loading skeletons. Stage 2 adds authenticated
 order creation with server-side pricing, paginated order reads with ownership
-checks, order duplication into a draft, and an HMAC-verified payment webhook
+checks, order duplication into a draft, and an HMAC-SHA-512-verified payment webhook
 that atomically records a payment and moves an order to `paid`.
 
 ## Quick start
@@ -29,7 +29,7 @@ Then:
 
 ```bash
 npm install
-npm run db:migrate   # apply drizzle/0000 and 0001 migrations to Neon
+npm run db:migrate   # new empty databases only; reconcile existing Neon first
 npm run db:seed      # create/refresh the owner + active platform configs
 npm run dev
 ```
@@ -66,9 +66,17 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ├── drizzle/
 │   ├── 0000_gray_lifeguard.sql
 │   ├── 0001_futuristic_mister_sinister.sql
+│   ├── 0002_owner_dashboard.sql
+│   ├── 0003_email_verification.sql
+│   ├── 0004_system_audit_role.sql
+│   ├── 0005_schema_reconciliation.sql
 │   └── meta/
 │       ├── 0000_snapshot.json
 │       ├── 0001_snapshot.json
+│       ├── 0002_snapshot.json
+│       ├── 0003_snapshot.json
+│       ├── 0004_snapshot.json
+│       ├── 0005_snapshot.json
 │       └── _journal.json
 ├── next.config.ts
 ├── package.json
@@ -76,6 +84,7 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 ├── postcss.config.mjs
 ├── tsconfig.json
 ├── scripts/
+│   ├── baseline-existing-neon.sql
 │   ├── generate-icons.mjs
 │   └── seed.ts
 ├── public/
@@ -141,7 +150,9 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 │       ├── labels.ts
 │       ├── pricing.ts
 │       ├── schemas/order.ts
-│       ├── security/destination.ts
+│       ├── security/
+│       │   ├── destination.ts
+│       │   └── login-rate-limit.ts
 │       ├── utils.ts
 │       └── webhooks/payments.ts
 ├── middleware.ts
@@ -153,21 +164,27 @@ SQL in `drizzle/`, and commit it. Do not edit applied migrations.
 PostgreSQL enums: `user_role` (`owner`, `admin`, `staff`, `user`),
 `user_status` (`active`, `suspended`, `deleted`), `order_status` (`draft`,
 `pending_payment`, `paid`, `in_review`, `live`, `rejected`,
-`paused_pending_settlement`, `refunded`, `partially_refunded`), and
-`allowed_task` (`review_orders`, `launch_campaigns`, `settle_refunds`).
+`paused_pending_settlement`, `refunded`, `partially_refunded`).
+Staff task grants are a validated TypeScript string union stored in JSONB, not a PostgreSQL enum.
 
 | Table | Notes |
 | --- | --- |
-| `users` | UUID PK, unique email, name, role/status enums, `token_version` default 1, scrypt `password_hash`, timestamps, nullable `deleted_at` for soft delete. |
-| `staff_assignments` | UUID PK, `user_id` FK cascade, `assigned_by_owner_id` FK restrict, `allowed_tasks` JSONB constrained to the task enum, `locked` default true, created_at. Indexed by user and assigner. |
-| `platform_configs` | `platform_key` text PK, display name, `is_active` default true, `updated_by` FK restrict, `updated_at`. |
-| `orders` | UUID PK, `user_id` FK restrict + index, `platform_key` FK, nullable `assigned_staff_id` FK set null, destination/targeting JSONB/creative, five integer cents columns with a non-negative CHECK, currency default USD, accepted-terms timestamp, status enum default `pending_payment`, nullable `final_spent_cents`, `refunded_cents` default 0, timestamps. Indexed by user, status, platform, assignee, and creation time. |
-| `payments` | UUID PK, `order_id` FK restrict + index, unique `gateway_ref`, amount with non-negative CHECK, currency, raw gateway status, verified webhook timestamp, created_at. |
-| `audit_logs` | UUID PK, nullable `actor_id` FK set null + index, role snapshot, polymorphic `target_type`/`target_id` text, action, JSONB metadata default `{}`, created_at; indexed by actor, target pair, and time. |
+| `users` | UUID PK, unique email, role/status enums, scrypt password hash, token version constrained to at least 1, email verification timestamp, created/updated timestamps and soft-delete timestamp. |
+| `staff_assignments` | UUID PK, user and assigner foreign keys, JSONB task grants, locked flag, and a unique assignment per user. |
+| `platform_configs` | Text platform key PK, display name, active flag, nullable updater FK with `SET NULL`, updated timestamp. |
+| `orders` | UUID PK, ownership/platform/staff foreign keys, targeting and creative fields, integer-cent pricing, three-character currency, lifecycle/refund/public-share/rejection metadata, and checks for positive spend/charge, non-negative fees/refunds, and total consistency. |
+| `payments` | UUID PK, order FK, unique gateway reference, positive paid amount, three-character currency, raw gateway status, verified timestamp and created timestamp. |
+| `audit_logs` | UUID PK, nullable actor FK and nullable text role snapshot (including system events), target/action fields, JSONB metadata and descending created-time index. |
+| `email_verification_tokens` | Hashed one-time token, user FK, expiry, consumed timestamp, and indexes for user/expiry. |
+| `campaign_metrics_daily` | Per-order/per-day impressions, reach, clicks, country and region breakdowns; unique order/date pair. |
+| `email_events` | Idempotent email event key, event type, recipient, delivery status, provider message ID and created timestamp. |
 
 Financial rows intentionally use `ON DELETE RESTRICT`; users soft-delete via
-status/deleted_at. Staff assignments cascade with the user. `orders.updated_at`
-and `platform_configs.updated_at` are app-level `$onUpdate` timestamps.
+status/deleted_at. Staff assignments cascade with the user. The Drizzle schema
+now describes all nine tables observed in the connected Neon catalog. The
+production catalog still differs from the migration chain, so the schema source
+must not be used to generate or apply migrations until the snapshot chain and
+baseline are reconciled.
 
 ## Stage 2 API
 
@@ -248,9 +265,9 @@ owner/admin, or is assigned staff with the `launch_campaigns` task. Returns
 ### `POST /api/webhooks/payments`
 
 This endpoint verifies the raw request body, never parsed JSON or frontend query
-parameters. It looks for an HMAC-SHA-256 signature in `x-payment-signature`
+parameters. It looks for an HMAC-SHA-512 signature in `x-payment-signature`
 (fallbacks: `x-webhook-signature`, `x-adspace-signature`, `signature`), accepting
-an optional `sha256=`/`v1=` prefix and hex or base64 encoding, and compares it
+an optional `sha512=`/`v1=` prefix and hex or base64 encoding, and compares it
 with `PAYMENT_WEBHOOK_SECRET` using `crypto.timingSafeEqual`. A missing or
 invalid signature returns `401`.
 
@@ -284,6 +301,15 @@ are accepted. Handler behavior:
   Successful processing: `200` with `{ success, orderId, duplicate, paid,
   ignored }`.
 
+### Login protection
+
+Login attempts are checked against two Cloudflare Rate Limiting bindings before
+the user lookup: 10 attempts per minute per source IP and 5 per minute per
+normalized email address. Identifier keys are SHA-256 digests rather than raw
+email/IP values. Cloudflare's native limiter is approximate and per-location,
+not a globally strict counter; it is a first-line credential-stuffing defense,
+not a substitute for a strict global limiter.
+
 ### Draft state
 
 Duplicates are created with `status = 'draft'` (migration `0001`). Drafts are
@@ -292,15 +318,29 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 
 ## Migration and seed
 
-- Migrations:
-  - `drizzle/0000_gray_lifeguard.sql` — baseline six tables, four enums, 12
-    secondary indexes, CHECK constraints, and all foreign keys.
-  - `drizzle/0001_futuristic_mister_sinister.sql` — adds the `draft` value to
-    `order_status` for duplicated drafts.
-- Both were generated with drizzle-kit. `0000` was executed successfully against
-  an embedded PostgreSQL-compatible engine to validate the SQL. `0001` has not
-  been applied to a Neon instance because no credentials were provided; run
-  `npm run db:migrate` to apply pending migrations in order.
+- Migration files currently present:
+  - `0000_gray_lifeguard.sql` — baseline tables, enums, indexes, checks, and foreign keys.
+  - `0001_futuristic_mister_sinister.sql` — adds the `draft` order status.
+  - `0002_owner_dashboard.sql` — adds public-share and refund-disbursement fields.
+  - `0003_email_verification.sql` — adds the email-verification timestamp and token table.
+  - `0004_system_audit_role.sql` — makes audit actor-role snapshots nullable text so system events are representable.
+  - `0005_schema_reconciliation.sql` — reconciles the full nine-table schema, production column defaults/nullability/types, foreign-key names, checks and indexes. It is idempotent for the observed production catalog and was tested on a temporary Neon clone.
+- The Drizzle journal registers six SQL migrations (`0000`–`0005`) and the
+  snapshot chain is complete through `0005`. CI runs `drizzle-kit generate`
+  against the checked-in schema and fails if it detects an uncommitted schema
+  change.
+- **Existing Neon baseline:** production has nine public tables and no
+  `drizzle.__drizzle_migrations` ledger. The guarded
+  `scripts/baseline-existing-neon.sql` script records the existing schema as
+  migration `0000` without altering application data. It has been tested on a
+  separate Neon clone; it has not been run on production. Only after an approved
+  backup/restore point and explicit production approval should it be run, followed
+  by `npm run db:migrate` to apply `0001`–`0005`.
+- The migration sequence was tested on a temporary Neon clone. It adds the
+  missing `draft` status, converts the audit actor snapshot to nullable text,
+  and reconciles the production columns, tables, constraints, indexes and
+  foreign-key names. Never run `npm run db:migrate` against production without
+  first running the guarded baseline script and obtaining approval.
 - Seed (`scripts/seed.ts`) is idempotent:
   - Upserts one `owner` user from `SEED_OWNER_*` and resets its password on every
     run (and resets `token_version` to 1, invalidating sessions).
@@ -330,8 +370,12 @@ flow must explicitly move a draft to `pending_payment` before accepting payment.
 - `requireUserApi()` is used by the Stage 2 route handlers to return `401` JSON.
 
 Server Actions are same-origin via Next's built-in checks; `SameSite=Lax` adds
-defense in depth. Rate limiting, email verification, and password reset remain
-out of scope.
+defense in depth. Login attempts are throttled by Cloudflare bindings before the
+user lookup, and unknown-account attempts run the same scrypt work path using a
+dummy hash. Cloudflare's native limiter is approximate and per-location, so a
+strict global limiter and password reset remain outstanding. The email-verification
+token-consumption endpoint uses an atomic one-time update; token issuance and
+registration still need implementation and review.
 
 ## PWA and performance shell
 
@@ -367,9 +411,10 @@ npm run typecheck   # 0 errors
 npm run build       # success; /, /login static; /dashboard, /orders dynamic
 ```
 
-- Both migration files were applied to an embedded PostgreSQL instance (0000 created
-  the six tables; 0001 added `draft` to `order_status`). They have not been applied
-  to a Neon instance because no credentials were provided.
+- GitHub Actions passed Wrangler binding validation, Drizzle snapshot validation,
+  TypeScript type-checking, unit tests and the production build on the latest
+  verified repair commit. The CI snapshot check detects schema changes not yet
+  captured by a migration.
 - Stage 2 route typecheck/build passes with the new pricing, schema, access, webhook,
   and route modules.
 - Focused pricing API verification against a local PostgreSQL instance: 208
@@ -387,13 +432,17 @@ npm run build       # success; /, /login static; /dashboard, /orders dynamic
 - Seed validation was tested (missing/short password fails clearly); the DB write
   path reached the insert and failed only against the intentionally unavailable
   local PostgreSQL endpoint.
-- End-to-end order/webhook flows against Neon were not run because no credentials
-  were available; the webhook path is covered by the atomic transaction and unique
-  `gateway_ref` design and should be smoke-tested against a staging Neon database.
+- The migration baseline script and migrations `0001`–`0005` were exercised on
+  temporary Neon branches cloned from production. The baseline inserted only a
+  migration-ledger row; the migration sequence retained all nine public tables,
+  added the missing `draft` enum value, converted the audit actor role to nullable
+  text, and reconciled the remaining catalog. Production was not modified.
 
 ## Not implemented yet
 
 Checkout UI, payment-gateway charge/capture API calls, staff assignment management
-screens, audit-log writes for these routes, rate limiting, email verification, and
-password reset are still out of scope. The order, pricing, access, webhook, and
-draft-migration pieces above are implemented.
+screens, complete audit coverage for all routes, strict global login rate limiting,
+email-verification token issuance/registration, and password reset are still
+outstanding. The payment webhook signature algorithm/header also needs confirmation
+against the actual gateway's official contract before production payment traffic is
+enabled.

@@ -23,7 +23,7 @@ export default async function DashboardPage({
   const [stats] = await db
     .select({
       totalOrders: sql<number>`count(*)::int`,
-      totalChargedCents: sql<number>`coalesce(sum(${orders.totalChargedCents}), 0)::int`,
+      paidOrders: sql<number>`count(*) filter (where ${orders.status} in ('paid', 'in_review', 'live', 'paused_pending_settlement', 'partially_refunded', 'refunded', 'settled'))::int`,
     })
     .from(orders)
     .where(eq(orders.userId, user.id));
@@ -71,7 +71,7 @@ export default async function DashboardPage({
   const assignment = user.role === "staff" ? await getStaffAssignment(user.id) : null;
 
   const totalOrders = stats?.totalOrders ?? 0;
-  const totalChargedCents = stats?.totalChargedCents ?? 0;
+  const paidOrders = stats?.paidOrders ?? 0;
   const firstName = user.name.split(" ")[0] || "there";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -109,9 +109,9 @@ export default async function DashboardPage({
           </p>
         </div>
         <div className="rounded-2xl border border-navy-100 bg-white p-5">
-          <p className="text-sm font-medium text-navy-700/70">Total charged</p>
+          <p className="text-sm font-medium text-navy-700/70">Paid campaigns</p>
           <p className="mt-2 text-2xl font-semibold text-navy-950">
-            {formatCents(totalChargedCents)}
+            {paidOrders}
           </p>
         </div>
         <div className="rounded-2xl border border-navy-100 bg-white p-5">
@@ -153,7 +153,7 @@ export default async function DashboardPage({
                 <tr>
                   <th className="px-5 py-3 font-medium">Platform</th>
                   <th className="px-5 py-3 font-medium">Status</th>
-                  <th className="px-5 py-3 font-medium">Total</th>
+                  <th className="px-5 py-3 font-medium">Amount due / paid</th>
                   <th className="px-5 py-3 font-medium">Created</th>
                 </tr>
               </thead>
@@ -172,7 +172,7 @@ export default async function DashboardPage({
                       <StatusBadge status={order.status} />
                     </td>
                     <td className="px-5 py-3 text-navy-950">
-                      {formatCents(order.totalChargedCents, order.currency)}
+                      {order.status === "pending_payment" ? formatCents(order.commissionCents, "USD") : formatCents(order.totalChargedCents, order.currency)}
                     </td>
                     <td className="px-5 py-3 text-navy-700/70">
                       {formatDate(order.createdAt)}

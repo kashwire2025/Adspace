@@ -91,9 +91,13 @@ export function AdminTabs({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error ?? "Failed");
-      showToast(`Created ${json.email}`);
+      const raw: unknown = await res.json().catch(() => ({}));
+      const json =
+        raw && typeof raw === "object"
+          ? (raw as { error?: string; email?: string })
+          : {};
+      if (!res.ok) throw new Error(json.error ?? "Failed");
+      showToast(`Verification email sent to ${json.email ?? "the new account"}`);
       form.reset();
       // reload to reflect new staff
       window.location.reload();
@@ -113,9 +117,13 @@ export function AdminTabs({
           ? `/api/admin/staff/${id}/suspend`
           : `/api/admin/staff/${id}`;
     const res = await fetch(path, { method });
-    const json = await res.json().catch(() => ({}));
+    const raw: unknown = await res.json().catch(() => ({}));
+    const json =
+      raw && typeof raw === "object"
+        ? (raw as { error?: string })
+        : {};
     if (!res.ok) {
-      showToast(json?.error ?? `Failed to ${action}`);
+      showToast(json.error ?? `Failed to ${action}`);
       return;
     }
     showToast(`${action} succeeded`);
@@ -333,7 +341,7 @@ export function AdminTabs({
                 <th className="px-5 py-3 font-medium">Order</th>
                 <th className="px-5 py-3 font-medium">Platform</th>
                 <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Total</th>
+                <th className="px-5 py-3 font-medium">Amount due / paid</th>
                 <th className="px-5 py-3 font-medium">Created</th>
               </tr>
             </thead>
@@ -353,7 +361,7 @@ export function AdminTabs({
                     <StatusBadge status={o.status as OrderStatus} />
                   </td>
                   <td className="px-5 py-3 text-navy-950">
-                    {formatCents(o.totalChargedCents, o.currency)}
+                    {o.status === "pending_payment" ? formatCents(o.totalChargedCents, "USD") : formatCents(o.totalChargedCents, o.currency)}
                   </td>
                   <td className="px-5 py-3 text-navy-700/70">
                     {formatDate(o.createdAt)}

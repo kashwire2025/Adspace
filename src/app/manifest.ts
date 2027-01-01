@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Adspace",
-    short_name: "Adspace",
+    name: "Chiptrakk Ads",
+    short_name: "Chiptrakk Ads",
     description:
-      "Pay-per-campaign advertising with clear budgets, scoped staff actions, and reconciled settlements.",
+      "Advertising campaigns and hosted advertisements with secure account management.",
     start_url: "/",
     scope: "/",
     display: "standalone",

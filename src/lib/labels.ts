@@ -10,6 +10,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   paused_pending_settlement: "Paused / settlement pending",
   refunded: "Refunded",
   partially_refunded: "Partially refunded",
+  settled: "Settled",
 };
 
 export function orderStatusLabel(status: OrderStatus): string {

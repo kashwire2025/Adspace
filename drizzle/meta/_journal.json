@@ -15,6 +15,69 @@
       "when": 1798454228471,
       "tag": "0001_futuristic_mister_sinister",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798493138000,
+      "tag": "0002_owner_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798493243000,
+      "tag": "0003_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798496225000,
+      "tag": "0004_system_audit_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798497386205,
+      "tag": "0005_schema_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798540000000,
+      "tag": "0006_adspace_fee_separation",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798541000000,
+      "tag": "0007_payment_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798542000000,
+      "tag": "0008_settled_order_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798543000000,
+      "tag": "0009_temporary_transfer_instructions",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798630000000,
+      "tag": "0010_hosted_ads",
+      "breakpoints": true
     }
   ]
 }

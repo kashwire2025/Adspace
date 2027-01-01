@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { orders, platformConfigs } from "@/lib/db/schema";
+import { orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
+import { PRICING_RATES } from "@/lib/pricing";
 import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
+import { PaymentCheckout } from "./payment-checkout";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,16 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
   }
   const order = access.order;
   const db = getDb();
+  const [payment] = await db.select().from(payments)
+    .where(eq(payments.orderId, order.id))
+    .orderBy(desc(payments.createdAt))
+    .limit(1);
+  const [paymentAttempt] = await db.select().from(paymentAttempts)
+    .where(eq(paymentAttempts.orderId, order.id))
+    .orderBy(desc(paymentAttempts.createdAt))
+    .limit(1);
+  const attemptRate = Number(paymentAttempt?.fxRate ?? "1");
+  const actualFxFee = paymentAttempt?.currency === "NGN" ? Math.round(PRICING_RATES.fxFeeCents * attemptRate) : 0;
   const [platform] = await db
     .select({ displayName: platformConfigs.displayName })
     .from(platformConfigs)
@@ -57,20 +69,21 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
         </div>
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">
           <Row label="Destination" value={order.destinationUrl} />
-          <Row label="Creative" value={order.creativeUrl} />
+          <Row label="Creative" value={order.creativeUrl ?? "—"} />
           <Row label="Currency" value={order.currency} />
-          <Row label="Ad spend" value={formatCents(order.adSpendCents, order.currency)} />
-          <Row label="Platform fee" value={formatCents(order.commissionCents, order.currency)} />
-          <Row label="FX fee" value={formatCents(order.fxBufferCents, order.currency)} />
-          <Row label="Gateway fee" value={formatCents(order.gatewayFeeCents, order.currency)} />
-          <Row label="Total charged" value={formatCents(order.totalChargedCents, order.currency)} />
-          <Row label="Final spent" value={order.finalSpentCents != null ? formatCents(order.finalSpentCents, order.currency) : "—"} />
-          <Row label="Refunded" value={formatCents(order.refundedCents, order.currency)} />
+          <Row label="Advertising budget (paid to ad platform)" value={formatCents(order.adSpendCents, "USD")} />
+          <Row label="Adspace FX fee" value={paymentAttempt ? formatCents(actualFxFee, paymentAttempt.currency) : "US$1 only for NGN checkout"} />
+          <Row label="Paystack fee" value={paymentAttempt ? formatCents(paymentAttempt.gatewayFeeMinor, paymentAttempt.currency) : "Calculated at checkout"} />
+          <Row label="Platform service fee" value={formatCents(order.commissionCents, order.currency)} />
+          <Row label={payment ? "Total paid to Adspace" : "Adspace service fee estimate"} value={formatCents(order.totalChargedCents, order.currency)} />
+          <Row label="Final spent (external ad platform)" value={order.finalSpentCents != null ? formatCents(order.finalSpentCents, "USD") : "—"} />
+          <Row label="Refunded" value={formatCents(order.refundedCents ?? 0, order.currency)} />
           <Row label="Terms accepted" value={formatDateTime(order.termsAcceptedAt)} />
           <Row label="Updated" value={formatDateTime(order.updatedAt)} />
         </dl>
       </div>
 
+      {order.status === "pending_payment" ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} /> : null}
       <CampaignActions orderId={order.id} status={order.status} />
     </div>
   );

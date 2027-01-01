@@ -7,7 +7,8 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   in_review: ["live", "rejected"],
   live: ["paused_pending_settlement"],
   rejected: [],
-  paused_pending_settlement: ["partially_refunded", "refunded"],
+  paused_pending_settlement: ["partially_refunded", "refunded", "settled"],
+  settled: [],
   refunded: [],
   partially_refunded: [],
 };
@@ -20,7 +21,7 @@ export function isAllowedTransition(from: OrderStatus, to: OrderStatus): boolean
   return (ALLOWED_TRANSITIONS[from] ?? []).includes(to);
 }
 
-/** Tasks that may perform a given transition. Owners/admins bypass. */
+/** Every listed task is mandatory for staff; owners/admins bypass task checks. */
 export function requiredTasksFor(from: OrderStatus, to: OrderStatus): string[] {
   if (from === "paused_pending_settlement") return ["settle_refunds"];
   if (to === "live") return ["review_orders", "launch_campaigns"];

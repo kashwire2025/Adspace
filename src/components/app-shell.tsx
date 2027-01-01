@@ -8,7 +8,16 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "My orders" },
   { href: "/campaigns/new", label: "New campaign" },
-  { href: "/admin", label: "Admin" },
+  { href: "/ads", label: "Browse hosted ads" },
+  { href: "/ads/new", label: "Publish a hosted ad" },
+  { href: "/admin/hosted-ads", label: "Hosted ad moderation" },
+  { href: "/contact", label: "Contact support" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/cookies", label: "Cookie Policy" },
+  { href: "/admin", label: "Owner console", ownerOnly: true },
+  { href: "/admin/customers", label: "Customers", ownerOnly: true },
+  { href: "/admin/orders", label: "All orders", ownerOnly: true },
+  { href: "/admin/audit", label: "Audit log", ownerOnly: true },
 ];
 
 const roleLabels: Record<AuthUser["role"], string> = {
@@ -21,24 +30,26 @@ const roleLabels: Record<AuthUser["role"], string> = {
 export function AppShell({
   user,
   children,
+  ownerPortal = false,
 }: {
   user: AuthUser;
   children: ReactNode;
+  ownerPortal?: boolean;
 }) {
   return (
     <div className="min-h-dvh bg-mist-50">
       <div className="lg:grid lg:min-h-dvh lg:grid-cols-[17rem_1fr]">
         <aside className="bg-navy-950 text-white">
           <div className="flex items-center justify-between px-4 py-4 lg:px-5 lg:py-6">
-            <Link href="/dashboard" className="flex items-center gap-2.5">
+            <Link href={ownerPortal ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
                 className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-bold text-navy-950"
               >
-                A
+                CA
               </span>
               <span className="text-base font-semibold tracking-tight">
-                Adspace
+                Chiptrakk Ads
               </span>
             </Link>
             <form action={logout} className="lg:hidden">
@@ -52,7 +63,12 @@ export function AppShell({
           </div>
 
           <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-5 lg:pb-10">
-            {navItems.map((item) => (
+            {navItems
+              .filter((item) => ownerPortal
+                ? item.href.startsWith("/admin")
+                : (!("ownerOnly" in item) || user.role === "owner"))
+              .filter((item) => ownerPortal || item.href !== "/admin/hosted-ads" || user.role === "owner" || user.role === "admin")
+              .map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Adspace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Chiptrakk Ads">
   <rect width="512" height="512" rx="112" fill="#051a30"/>
-  <path
-    fill-rule="evenodd"
-    d="M256 104 112 408h42l36-70h52l36 70h42L256 104Zm0 132 40 82H216l40-82Z"
-    fill="#ffffff"
-  />
-  <rect x="206" y="320" width="100" height="26" rx="13" fill="#051a30"/>
+  <g fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="190" font-weight="700" text-anchor="middle">
+    <text x="256" y="315" letter-spacing="-12">CA</text>
+  </g>
+  <rect x="132" y="360" width="248" height="16" rx="8" fill="#ffffff" opacity=".85"/>
 </svg>

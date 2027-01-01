@@ -74,6 +74,12 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
 
   if (Object.keys(updates).length > 0) {
     await db.update(users).set(updates).where(eq(users.id, id));
+    if (
+      (record.status === "active" || record.status === "suspended") &&
+      record.status !== target.status
+    ) {
+      await bumpTokenVersion(id);
+    }
   }
 
   if (Array.isArray(record.allowed_tasks)) {
@@ -123,6 +129,17 @@ export async function DELETE(_request: Request, { params }: RouteContext): Promi
   const db = getDb();
   const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1);
   if (!target) return errorResponse("User not found", 404);
+  if (target.role === "owner") {
+    await writeAuditLog({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "staff.delete.forbidden",
+      targetType: "user",
+      targetId: id,
+      metadata: { reason: "CANNOT_MODIFY_OWNER_ACCOUNT" },
+    });
+    return errorResponse("CANNOT_MODIFY_OWNER_ACCOUNT", 403);
+  }
 
   await db
     .update(users)

@@ -5,7 +5,7 @@ import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to your Adspace account.",
+  description: "Sign in to your Chiptrakk Ads account.",
 };
 
 export default async function LoginPage({
