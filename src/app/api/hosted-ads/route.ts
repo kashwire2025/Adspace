@@ -57,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const file = form.get("creative_file");
   if (!(file instanceof File)) return errorResponse("Choose an image for your ad.", 422);
-  const fileError = validateHostedAdImage(file);
+  const fileError = await validateHostedAdImage(file);
   if (fileError) return errorResponse(fileError, 422);
 
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
