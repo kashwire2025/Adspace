@@ -6,8 +6,9 @@ import { useState } from "react";
 const navigationLinks = [
   { href: "/", label: "Home" },
   { href: "/ads", label: "Browse Ads" },
-  { href: "/ads/new", label: "Advertise" },
-  { href: "/#platforms", label: "Platforms" },
+  { href: "/advertise", label: "Advertise" },
+  { href: "/campaigns/new", label: "Advertise on platforms" },
+  { href: "/ads/new", label: "Publish a hosted ad" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/contact", label: "Contact & Support" },
   { href: "/login", label: "Sign in" },
