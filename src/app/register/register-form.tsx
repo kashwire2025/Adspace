@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Turnstile } from "@/components/turnstile";
+import { getCountryLabel, ISO_3166_ALPHA2_CODES } from "@/lib/countries";
 
 export function RegisterForm() {
   const [pending, setPending] = useState(false);
@@ -48,7 +49,7 @@ export function RegisterForm() {
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div><label htmlFor="name" className="block text-sm font-medium text-navy-950">Full name</label><input id="name" name="name" type="text" required maxLength={80} autoComplete="name" className="mt-1.5 w-full rounded-lg border border-navy-100 px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20" /></div>
-          <div><label htmlFor="country" className="block text-sm font-medium text-navy-950">Country</label><input id="country" name="country" type="text" required minLength={2} maxLength={80} autoComplete="country-name" placeholder="Enter your country" className="mt-1.5 w-full rounded-lg border border-navy-100 px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20" /></div>
+          <div><label htmlFor="country" className="block text-sm font-medium text-navy-950">Country of residence</label><select id="country" name="country" required defaultValue="" autoComplete="country" className="mt-1.5 w-full rounded-lg border border-navy-100 bg-white px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20"><option value="" disabled>Select your country</option>{ISO_3166_ALPHA2_CODES.map((code) => <option key={code} value={code}>{getCountryLabel(code)}</option>)}</select></div>
           <div><label htmlFor="email" className="block text-sm font-medium text-navy-950">Email</label><input id="email" name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} className="mt-1.5 w-full rounded-lg border border-navy-100 px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20" /></div>
           <div><label htmlFor="password" className="block text-sm font-medium text-navy-950">Password</label><input id="password" name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" className="mt-1.5 w-full rounded-lg border border-navy-100 px-3 py-2.5 text-sm text-navy-950 outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20" /><p className="mt-1 text-xs text-navy-700/60">Use at least 12 characters.</p></div>
           <label className="flex items-start gap-3 rounded-xl border border-navy-100 p-3 text-sm text-navy-700/85">
