@@ -10,6 +10,7 @@ import { PRICING_RATES } from "@/lib/pricing";
 import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
 import { PaymentCheckout } from "./payment-checkout";
+import { CountrySetup } from "./country-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
         </dl>
       </div>
 
-      {order.status === "pending_payment" ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} currency={user.country?.trim().toLowerCase() === "nigeria" ? "NGN" : "USD"} /> : null}
+      {order.status === "pending_payment" ? (user.country ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} currency={user.country.trim().toLowerCase() === "nigeria" ? "NGN" : "USD"} /> : <CountrySetup />) : null}
       <CampaignActions orderId={order.id} status={order.status} />
     </div>
   );
