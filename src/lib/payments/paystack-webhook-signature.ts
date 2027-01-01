@@ -11,7 +11,7 @@ export function verifyPaystackWebhookSignature(
     const fields = header.split(",");
     const timestampField = fields.find((field) => field.startsWith("t="));
     const timestampText = timestampField?.slice(2);
-    if (!timestampText || !/^\\d{1,12}$/.test(timestampText)) return false;
+    if (!timestampText || !/^\d{1,12}$/.test(timestampText)) return false;
     const timestamp = Number(timestampText);
     if (!Number.isSafeInteger(timestamp) || Math.abs(Math.floor(nowMs / 1000) - timestamp) > 300) return false;
     const candidates = fields.filter((field) => field.startsWith("v1=")).map((field) => field.slice(3).split(":").at(-1) ?? "");
