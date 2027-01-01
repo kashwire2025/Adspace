@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 };
 
 const packages = [
-  { name: "Standard", daily: "$5", fourteen: "$70", thirty: "$150", description: "A straightforward sponsored listing for businesses that want to promote a product or service." },
-  { name: "Premium", daily: "$15", fourteen: "$210", thirty: "$450", description: "A higher-tier sponsored listing for advertisers seeking stronger placement and visibility." },
+  { name: "Standard", daily: "$5", description: "A straightforward sponsored listing for businesses that want to promote a product or service." },
+  { name: "Premium", daily: "$15", description: "A higher-tier sponsored listing for advertisers seeking stronger placement and visibility." },
 ];
 
 const categories = [
@@ -55,7 +55,7 @@ export default function AdvertisePage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Option 1</p>
             <h2 className="mt-3 text-2xl font-semibold text-navy-950">Publish a hosted advertisement</h2>
             <p className="mt-3 text-sm leading-6 text-navy-700/80">
-              Promote a product, service or business with a paid sponsored listing on Chiptrakk. Choose a category, upload your creative, select a Standard or Premium package and choose a 14-day or 30-day campaign.
+              Promote a product, service or business with a paid sponsored listing on Chiptrakk. Choose a category, upload your creative, select a Standard or Premium daily rate and choose any duration from 1 to 365 days.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-5 text-sm text-navy-700/80">
               <li>Standard and Premium listing tiers.</li>
@@ -88,7 +88,7 @@ export default function AdvertisePage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Hosted advertisement pricing</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950">Straightforward hosted-ad rates, charged per day.</h2>
             <p className="mt-3 text-sm leading-6 text-navy-700/75">
-              Hosted ads are charged by the day in US dollars. Your order total is the daily rate multiplied by the number of days selected. Payment gateway fees are separate and shown at checkout.
+              Hosted ads are charged by the day in US dollars. Your order total is calculated from the selected daily rate, duration and any additional categories. Payment gateway fees are separate and shown at checkout.
             </p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -97,15 +97,12 @@ export default function AdvertisePage() {
                 <h3 className="text-xl font-semibold text-navy-950">{item.name}</h3>
                 <p className="mt-2 text-sm leading-6 text-navy-700/75">{item.description}</p>
                 <p className="mt-5"><strong className="text-3xl text-navy-950">{item.daily}</strong><span className="text-sm text-navy-700/70"> / day</span></p>
-                <dl className="mt-5 space-y-2 border-t border-navy-100 pt-4 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">14-day calculated total</dt><dd className="font-semibold text-navy-950">{item.fourteen} USD</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-navy-700/75">30-day calculated total</dt><dd className="font-semibold text-navy-950">{item.thirty} USD</dd></div>
-                </dl>
+
               </article>
             ))}
           </div>
           <p className="mt-5 max-w-4xl text-xs leading-5 text-navy-700/65">
-            The first category is included. Each additional category is charged daily at 50% of the selected tier's daily rate: $2.50/day per extra category on Standard or $7.50/day per extra category on Premium. You may select up to five categories (one included plus up to four additional categories). Duration totals above are calculated from these daily rates; they are not separate fixed-price packages. Applicable gateway fees are additional and shown at checkout.
+            The first category is included. Each additional category is charged daily at 50% of the selected tier's daily rate: $2.50/day per extra category on Standard or $7.50/day per extra category on Premium. You may select up to five categories (one included plus up to four additional categories). Advertisers may select any whole-number duration from 1 to 365 days; totals are calculated from the daily rate. Applicable gateway fees are additional and shown at checkout.
           </p>
         </div>
       </section>

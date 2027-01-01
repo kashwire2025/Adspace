@@ -39,15 +39,25 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
     setSubmitting(true); setError(null); setFieldErrors({});
     const form = formRef.current!;
     const fd = new FormData(form);
-    const targetingRaw = String(fd.get("targeting_json") ?? "{}");
-    let targetingJson: Record<string, unknown>;
-    try {
-      const parsed = JSON.parse(targetingRaw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Targeting must be a JSON object");
-      targetingJson = parsed as Record<string, unknown>;
-    } catch (e) {
-      setFieldErrors({ targeting_json: e instanceof Error ? e.message : "Invalid JSON" }); setSubmitting(false); setCaptchaResetKey((key) => key + 1); return;
+    const locations = String(fd.get("targeting_locations") ?? "").split(",").map((value) => value.trim()).filter(Boolean).slice(0, 30);
+    const interests = String(fd.get("targeting_interests") ?? "").split(",").map((value) => value.trim()).filter(Boolean).slice(0, 30);
+    const targetingJson: Record<string, unknown> = {};
+    if (locations.length) targetingJson.geo = locations;
+    const ageMin = String(fd.get("targeting_age_min") ?? "").trim();
+    const ageMax = String(fd.get("targeting_age_max") ?? "").trim();
+    const minAge = ageMin ? Number(ageMin) : undefined;
+    const maxAge = ageMax ? Number(ageMax) : undefined;
+    if ((minAge !== undefined && (!Number.isInteger(minAge) || minAge < 13 || minAge > 65)) ||
+        (maxAge !== undefined && (!Number.isInteger(maxAge) || maxAge < 13 || maxAge > 65)) ||
+        (minAge !== undefined && maxAge !== undefined && minAge > maxAge)) {
+      setFieldErrors({ targeting_json: "Enter valid ages from 13 to 65, with the maximum age not below the minimum age." });
+      setSubmitting(false); setCaptchaResetKey((key) => key + 1); return;
     }
+    if (minAge !== undefined) targetingJson.age_min = minAge;
+    if (maxAge !== undefined) targetingJson.age_max = maxAge;
+    const gender = String(fd.get("targeting_gender") ?? "all");
+    if (gender !== "all") targetingJson.gender = gender;
+    if (interests.length) targetingJson.interests = interests;
 
     const body = {
       platform_key: String(fd.get("platform_key") ?? ""),
@@ -90,17 +100,27 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
       <Field label="Destination URL" error={fieldErrors.destination_url}><input name="destination_url" type="url" required placeholder="https://example.com/landing" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /></Field>
       <Field label="Creative URL" error={fieldErrors.creative_url}><input name="creative_url" type="url" required placeholder="https://example.com/creative.png" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /></Field>
       <Field label="Ad spend (cents)" error={fieldErrors.ad_spend_cents}><input name="ad_spend_cents" type="number" inputMode="numeric" min={5000} max={1000000000} step={1} required onChange={(e) => handleSpendChange(e.target.value)} className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /><p className="mt-1 text-xs text-navy-700/60">Minimum $50.00 (5,000 cents). Final amount verified at checkout.</p></Field>
-      {previewError ? <p className="text-sm text-red-600">{previewError}</p> : preview ? <div className="rounded-2xl border border-navy-100 bg-mist-50 p-4 text-sm"><p className="font-semibold text-navy-950">Fee preview</p><ul className="mt-2 space-y-1 text-navy-700/80"><li>Advertising budget (paid to the ad platform separately): {formatCents(previewSpend ?? 0, "USD")}</li><li>Platform fee ({preview.feeType.replace("_", " ")}): {formatCents(preview.platformFeeCents)}</li><li>Adspace FX fee: US$1 only when checkout currency is non-USD</li><li>Paystack fee: calculated at checkout based on payment method</li><li className="font-semibold text-navy-950">Estimated Adspace fees: {formatCents(preview.totalChargedCents, "USD")}</li></ul></div> : null}
-      <Field label="Targeting (JSON)" error={fieldErrors.targeting_json}><textarea name="targeting_json" defaultValue='{"geo":["US"]}' rows={4} className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 font-mono text-sm" /></Field>
+      {previewError ? <p className="text-sm text-red-600">{previewError}</p> : preview ? <div className="rounded-2xl border border-navy-100 bg-mist-50 p-4 text-sm"><p className="font-semibold text-navy-950">Fee preview</p><ul className="mt-2 space-y-1 text-navy-700/80"><li>Advertising budget (paid to the ad platform separately): {formatCents(previewSpend ?? 0, "USD")}</li><li>Platform fee ({preview.feeType.replace("_", " ")}): {formatCents(preview.platformFeeCents)}</li><li>Chiptrakk FX fee: US$1 only when checkout currency is non-USD</li><li>Paystack fee: calculated at checkout based on payment method</li><li className="font-semibold text-navy-950">Estimated Chiptrakk fees: {formatCents(preview.totalChargedCents, "USD")}</li></ul></div> : null}
+      <section className="space-y-3 rounded-2xl border border-navy-100 bg-white p-4 sm:p-5">
+        <div><h2 className="text-sm font-semibold text-navy-950">Audience targeting</h2><p className="mt-1 text-xs leading-5 text-navy-700/65">Choose the audience you want to reach. Available targeting options vary by advertising platform; your campaign manager will confirm supported settings.</p></div>
+        <Field label="Locations"><input name="targeting_locations" placeholder="e.g. United States, Ghana, London" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /><p className="text-xs text-navy-700/60">Separate multiple countries, cities or regions with commas.</p></Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Minimum age"><input name="targeting_age_min" type="number" min={13} max={65} placeholder="e.g. 18" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /></Field>
+          <Field label="Maximum age"><input name="targeting_age_max" type="number" min={13} max={65} placeholder="e.g. 55" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /></Field>
+        </div>
+        <Field label="Gender"><select name="targeting_gender" defaultValue="all" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm"><option value="all">All audiences</option><option value="male">Men</option><option value="female">Women</option></select></Field>
+        <Field label="Interests and audience topics"><input name="targeting_interests" placeholder="e.g. sports, fashion, technology" className="w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm" /><p className="text-xs text-navy-700/60">Separate interests with commas. These are campaign preferences, not a guarantee of platform targeting availability.</p></Field>
+        {fieldErrors.targeting_json ? <p role="alert" className="text-sm text-red-600">{fieldErrors.targeting_json}</p> : null}
+      </section>
       <label className="flex items-start gap-3 rounded-2xl border border-navy-100 bg-white p-4 text-sm text-navy-700/85">
         <input type="checkbox" name="terms_accepted" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 rounded border-navy-300" />
-        <span>I have read and agree to the <button type="button" onClick={() => setTermsOpen(true)} className="font-semibold underline underline-offset-2">Terms &amp; Conditions</button>. I understand that Adspace only charges the service fee, my ad budget is billed directly by the selected advertising platform, and Adspace service fees are non-refundable once the campaign goes live.</span>
+        <span>I have read and agree to the <button type="button" onClick={() => setTermsOpen(true)} className="font-semibold underline underline-offset-2">Terms &amp; Conditions</button>. I understand that Chiptrakk only charges the service fee, my ad budget is billed directly by the selected advertising platform, and Chiptrakk service fees are non-refundable once the campaign goes live.</span>
       </label>
       {!termsAccepted ? <p className="text-xs text-navy-700/60">Acceptance is required before campaign submission.</p> : null}
       <div><p className="mb-2 text-sm font-medium text-navy-950">Security verification</p><Turnstile action="campaign_publish" onVerify={setCaptchaToken} resetKey={captchaResetKey} /></div>
       {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
       <button type="submit" disabled={submitting || !termsAccepted || !captchaToken} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-navy-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{submitting ? "Creating…" : "Create campaign"}</button>
-      {termsOpen ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-navy-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Terms and Conditions"><div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-navy-100 px-4 py-3"><h2 className="font-semibold text-navy-950">Terms &amp; Conditions</h2><button type="button" onClick={() => setTermsOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 hover:bg-mist-50">Close</button></div><iframe src="/terms" title="Adspace Terms and Conditions" className="min-h-[60vh] w-full flex-1 border-0" /></div></div> : null}
+      {termsOpen ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-navy-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Terms and Conditions"><div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-navy-100 px-4 py-3"><h2 className="font-semibold text-navy-950">Terms &amp; Conditions</h2><button type="button" onClick={() => setTermsOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 hover:bg-mist-50">Close</button></div><iframe src="/terms" title="Chiptrakk Ads Terms and Conditions" className="min-h-[60vh] w-full flex-1 border-0" /></div></div> : null}
     </form>
   );
 }
