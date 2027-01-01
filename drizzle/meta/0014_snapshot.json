@@ -1115,7 +1115,7 @@
         },
         "country": {
           "name": "country",
-          "type": "text",
+          "type": "char(2)",
           "primaryKey": false,
           "notNull": false
         }
@@ -1146,9 +1146,9 @@
           "name": "users_token_version_check",
           "value": "token_version >= 1"
         },
-        "users_country_length_check": {
-          "name": "users_country_length_check",
-          "value": "country IS NULL OR length(btrim(country)) BETWEEN 2 AND 80"
+        "users_country_code_check": {
+          "name": "users_country_code_check",
+          "value": "country IS NULL OR country ~ '^[A-Z]{2}$'"
         }
       },
       "isRLSEnabled": false
