@@ -27,12 +27,27 @@ function positiveIntegerEnv(name: string, required = false): number {
 export function calculatePaystackCustomerFee(baseMinor: number, method: PaystackMethod, currency: PaystackCurrency): number {
   if (!Number.isSafeInteger(baseMinor) || baseMinor <= 0) throw new RangeError("Payment amount must be a positive integer.");
   const prefix = `PAYSTACK_FEE_${method.toUpperCase()}_${currency}`;
-  const bps = positiveIntegerEnv(`${prefix}_BPS`, true);
-  const fixed = positiveIntegerEnv(`${prefix}_FIXED_MINOR`);
-  const cap = positiveIntegerEnv(`${prefix}_CAP_MINOR`);
-  if (bps > 5_000) throw new Error("Configured Paystack fee percentage is outside the supported range.");
-  const grossedPercentage = bps === 0 ? 0 : Math.floor(((baseMinor + fixed) * bps + (10_000 - bps) - 1) / (10_000 - bps));
-  const fee = grossedPercentage + fixed;
+  // Paystack Nigeria published schedule: local NGN payments 1.5% + NGN 100,
+  // capped at NGN 2,000 (the NGN 100 component is waived below NGN 2,500);
+  // international/USD cards 3.9%. Values are in the currency's minor unit.
+  const defaults = currency === "USD"
+    ? { bps: 390, fixed: 0, cap: 0 }
+    : method === "card" || method === "bank_transfer" || method === "ussd"
+      ? { bps: 150, fixed: 10_000, cap: 200_000 }
+      : null;
+  if (!defaults) throw new Error("Unsupported Paystack payment method and currency.");
+  const configuredBps = process.env[`${prefix}_BPS`]?.trim();
+  const configuredFixed = process.env[`${prefix}_FIXED_MINOR`]?.trim();
+  const configuredCap = process.env[`${prefix}_CAP_MINOR`]?.trim();
+  const bps = configuredBps ? positiveIntegerEnv(`${prefix}_BPS`, true) : defaults.bps;
+  let fixed = configuredFixed ? positiveIntegerEnv(`${prefix}_FIXED_MINOR`) : defaults.fixed;
+  const cap = configuredCap ? positiveIntegerEnv(`${prefix}_CAP_MINOR`) : defaults.cap;
+  if (currency === "NGN" && baseMinor < 250_000 && !configuredFixed) fixed = 0;
+  if (bps > 5_000) throw new Error("Configured payment fee percentage is outside the supported range.");
+  // Gross up so the provider's percentage plus fixed charge is covered by the
+  // customer fee, rather than under-collecting the fee on the gross amount.
+  const numerator = baseMinor * bps + fixed * 10_000;
+  const fee = bps === 0 ? fixed : Math.ceil(numerator / (10_000 - bps));
   return cap > 0 ? Math.min(fee, cap) : fee;
 }
 
@@ -149,8 +164,33 @@ export async function verifyPaystackTransaction(reference: string): Promise<{
   };
 }
 
-export function verifyPaystackWebhookSignature(rawBody: string, signatureHeader: string, secret: string): boolean {
-  const candidate = signatureHeader.trim().replace(/^(sha512|v1)=/i, "");
+export function verifyPaystackWebhookSignature(
+  rawBody: string,
+  signatureHeader: string,
+  secret: string,
+  nowMs = Date.now(),
+): boolean {
+  const header = signatureHeader.trim();
+  // Current Paystack signing format: t=<unix-seconds>,v1=<key-id>:<hex-hmac>.
+  if (header.startsWith("t=")) {
+    const fields = header.split(",");
+    const timestampField = fields.find((field) => field.startsWith("t="));
+    const timestampText = timestampField?.slice(2);
+    if (!timestampText || !/^\\d{1,12}$/.test(timestampText)) return false;
+    const timestamp = Number(timestampText);
+    if (!Number.isSafeInteger(timestamp) || Math.abs(Math.floor(nowMs / 1000) - timestamp) > 300) return false;
+    const candidates = fields.filter((field) => field.startsWith("v1=")).map((field) => field.slice(3).split(":").at(-1) ?? "");
+    if (!candidates.length) return false;
+    const expected = createHmac("sha512", secret).update(`${timestampText}.${rawBody}`).digest();
+    return candidates.some((candidate) => {
+      if (!/^[0-9a-f]{128}$/i.test(candidate)) return false;
+      const provided = Buffer.from(candidate, "hex");
+      return provided.length === expected.length && timingSafeEqual(expected, provided);
+    });
+  }
+
+  // Legacy x-paystack-signature: HMAC-SHA512 of the raw body using the API key.
+  const candidate = header.replace(/^(sha512|v1)=/i, "");
   if (!/^[0-9a-f]{128}$/i.test(candidate)) return false;
   const expected = createHmac("sha512", secret).update(rawBody).digest();
   const provided = Buffer.from(candidate, "hex");
