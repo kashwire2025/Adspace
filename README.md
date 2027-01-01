@@ -1,4 +1,4 @@
-# Adspace
+# Chiptrakk Ads
 
 Pay-per-campaign advertising PWA built with Next.js (App Router), strict
 TypeScript, Tailwind CSS, Drizzle ORM, and Neon PostgreSQL.
