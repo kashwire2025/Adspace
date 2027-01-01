@@ -99,7 +99,7 @@ export default async function HomePage() {
       <section id="features" className="bg-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Why 902 Ads</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Why Chiptrakk Ads</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">
               Control is the product.
             </h2>
