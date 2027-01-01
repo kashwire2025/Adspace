@@ -60,6 +60,7 @@ export const users = pgTable(
   },
   (table) => [
     check("users_token_version_check", sql`token_version >= 1`),
+    check("users_country_length_check", sql`country IS NULL OR length(btrim(country)) BETWEEN 2 AND 80`),
     uniqueIndex("users_email_key").on(table.email),
   ],
 );
