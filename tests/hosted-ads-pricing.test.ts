@@ -17,5 +17,5 @@ test("hosted ad pricing rejects invalid duration and category counts", () => {
   assert.throws(() => calculateHostedAdPrice("standard",14,0), RangeError);
   assert.throws(() => calculateHostedAdPrice("standard",14,1.5), RangeError);
   assert.throws(() => calculateHostedAdPrice("standard",14,6), RangeError);
-  assert.throws(() => calculateHostedAdPrice("standard",21 as 14,1), RangeError);
+  assert.throws(() => calculateHostedAdPrice("standard",21 as unknown as 14,1), RangeError);
 });
