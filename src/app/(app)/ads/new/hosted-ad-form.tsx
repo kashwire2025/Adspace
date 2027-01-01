@@ -25,13 +25,15 @@ export function HostedAdForm() {
     setBusy(true); setError("");
     const data = new FormData(event.currentTarget);
     try {
+      const payload = new FormData(event.currentTarget);
+      payload.delete("categories");
+      for (const category of categories) payload.append("categories", category);
+      payload.set("duration_days", String(duration));
+      payload.set("terms_accepted", data.get("terms") === "on" ? "true" : "false");
+      payload.set("turnstileToken", token);
       const response = await fetch("/api/hosted-ads", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          title: String(data.get("title") ?? ""), description: String(data.get("description") ?? ""),
-          destination_url: String(data.get("destination_url") ?? ""), creative_url: String(data.get("creative_url") ?? ""),
-          categories, duration_days: duration, terms_accepted: data.get("terms") === "on", turnstileToken: token,
-        }),
+        method: "POST",
+        body: payload,
       });
       const result = await response.json() as {id?:string;error?:string};
       if (!response.ok || typeof result.id !== "string") throw new Error(result.error ?? "Could not create your ad.");
@@ -43,7 +45,7 @@ export function HostedAdForm() {
     <Field label="Ad title"><input name="title" required minLength={5} maxLength={90} className={input} placeholder="A clear headline for your ad" /></Field>
     <Field label="Ad description"><textarea name="description" required minLength={20} maxLength={1200} rows={5} className={input} placeholder="Describe the product or service accurately." /></Field>
     <Field label="Destination URL"><input name="destination_url" type="url" required className={input} placeholder="https://example.com" /></Field>
-    <Field label="Creative image URL"><input name="creative_url" type="url" required className={input} placeholder="https://example.com/ad-image.jpg" /></Field>
+    <Field label="Ad creative image"><input name="creative_file" type="file" accept="image/jpeg,image/png,image/webp" required className={input} /><span className="block text-xs text-navy-700/60">JPG, PNG or WebP · maximum 8 MB. Images are securely hosted and optimized by Chiptrakk.</span></Field>
     <section><h2 className="text-sm font-semibold text-navy-950">Categories <span className="font-normal text-navy-700/60">(choose up to 5)</span></h2><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{HOSTED_AD_CATEGORIES.map((item) => <label key={item.id} className="flex items-center gap-2 rounded-xl border border-navy-100 bg-white px-3 py-2.5 text-sm"><input type="checkbox" checked={categories.includes(item.id)} onChange={() => toggle(item.id)} disabled={!categories.includes(item.id) && categories.length >= 5} />{item.label}</label>)}</div></section>
     <section><h2 className="text-sm font-semibold text-navy-950">Duration</h2><div className="mt-2 grid grid-cols-2 gap-3">{([14,30] as const).map((days) => <button key={days} type="button" onClick={() => setDuration(days)} className={`rounded-xl border p-4 text-left ${duration===days ? "border-navy-950 bg-mist-50" : "border-navy-100 bg-white"}`}><span className="block font-semibold text-navy-950">{days} days</span><span className="text-sm text-navy-700/70">{days===14 ? "US$50 base" : "US$100 base"}</span></button>)}</div></section>
     {quote && <div className="rounded-2xl border border-navy-100 bg-white p-4"><p className="text-sm text-navy-700/70">Package price · {categories.length} {categories.length===1 ? "category" : "categories"}</p><p className="mt-1 text-2xl font-semibold text-navy-950">${(quote.totalPriceCents/100).toFixed(2)} USD</p><p className="mt-1 text-xs text-navy-700/60">Gateway fees, if applicable, are shown separately at checkout.</p></div>}
