@@ -47,7 +47,7 @@ export function AppShell({
                 902
               </span>
               <span className="text-base font-semibold tracking-tight">
-                902 Ads
+                Chiptrakk Ads
               </span>
             </Link>
             <form action={logout} className="lg:hidden">
