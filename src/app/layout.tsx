@@ -5,13 +5,13 @@ import { CookieConsent } from "@/components/cookie-consent";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
-  applicationName: "902 Ads",
-  title: { default: "902 Ads", template: "%s | 902 Ads" },
-  description: "902 Ads is a pay-per-campaign advertising platform with clear spend, platform fees, and settlement controls.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://chiptrakk.com"),
+  applicationName: "Chiptrakk Ads",
+  title: { default: "Chiptrakk Ads", template: "%s | Chiptrakk Ads" },
+  description: "Chiptrakk Ads is an advertising platform for managing campaigns and discovering hosted advertisements.",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "902 Ads" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Chiptrakk Ads" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#051a30" };
