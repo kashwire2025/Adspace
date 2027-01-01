@@ -1,7 +1,6 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { verifyPaystackWebhookSignature } from "./paystack-webhook-signature";
 export { verifyPaystackWebhookSignature } from "./paystack-webhook-signature";
 
 export type PaystackMethod = "card" | "bank_transfer" | "ussd";
