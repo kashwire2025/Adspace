@@ -75,5 +75,7 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
-      - name: Production build
+      - name: Next.js production build
         run: npm run build
+      - name: OpenNext Cloudflare Worker build
+        run: npm run cf:build
