@@ -6,6 +6,7 @@ import { PublicShell } from "@/components/public-shell";
 import { PricingCalculator, PricingTiers } from "@/components/pricing-calculator";
 import { getDb } from "@/lib/db/client";
 import { platformConfigs } from "@/lib/db/schema";
+import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -110,6 +111,30 @@ export default async function HomePage() {
                 <h3 className="text-base font-semibold text-navy-950">{feature.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-navy-700/70">{feature.copy}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="categories" className="bg-mist-50/60">
+        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Browse by category</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-navy-950 sm:text-4xl">Find ads that match your interests.</h2>
+              <p className="mt-3 text-sm leading-relaxed text-navy-700/70">Explore sponsored listings across our advertising categories.</p>
+            </div>
+            <Link href="/ads#categories" className="text-sm font-semibold text-navy-950 underline underline-offset-4">View all ads</Link>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            {HOSTED_AD_CATEGORIES.map((category) => (
+              <Link
+                key={category.id}
+                href={`/ads?category=${category.id}#categories`}
+                className="rounded-xl border border-navy-100 bg-white px-4 py-4 text-sm font-semibold text-navy-900 shadow-sm transition hover:border-navy-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"
+              >
+                {category.label}
+              </Link>
             ))}
           </div>
         </div>
