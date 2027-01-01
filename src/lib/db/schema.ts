@@ -213,7 +213,7 @@ export const paymentAttempts = pgTable(
     uniqueIndex("payment_attempts_provider_ref_key").on(table.providerRef),
     uniqueIndex("payment_attempts_idempotency_key_key").on(table.idempotencyKey),
     index("idx_payment_attempts_order_created").on(table.orderId, table.createdAt.desc()),
-    uniqueIndex("payment_attempts_one_active_per_order_idx").on(table.orderId).where(sql`status IN ('initializing', 'initialized')`),
+    uniqueIndex("payment_attempts_one_active_per_order_idx").on(table.orderId).where(sql`${table.status} IN ('initializing', 'initialized')`),
   ],
 );
 
