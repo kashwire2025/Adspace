@@ -38,7 +38,7 @@ export function RegisterForm() {
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-navy-100 bg-white p-6 shadow-sm sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-navy-950">Create your Adspace account</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-navy-950">Create your Chiptrakk Ads account</h1>
       <p className="mt-2 text-sm text-navy-700/70">Set up your account to start organizing advertising campaigns.</p>
       {message ? (
         <div className="mt-6 rounded-lg bg-mist-50 px-4 py-3 text-sm text-navy-950" role="status">
@@ -59,7 +59,7 @@ export function RegisterForm() {
         </form>
       )}
       <p className="mt-6 text-center text-sm text-navy-700/70">Already have an account? <Link href="/login" className="font-semibold text-navy-950 underline underline-offset-4">Sign in</Link></p>
-      {termsOpen ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-navy-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Terms and Conditions"><div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-navy-100 px-4 py-3"><h2 className="font-semibold text-navy-950">Terms &amp; Conditions</h2><button type="button" onClick={() => setTermsOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 hover:bg-mist-50">Close</button></div><iframe src="/terms" title="Adspace Terms and Conditions" className="min-h-[60vh] w-full flex-1 border-0" /></div></div> : null}
+      {termsOpen ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-navy-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Terms and Conditions"><div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-navy-100 px-4 py-3"><h2 className="font-semibold text-navy-950">Terms &amp; Conditions</h2><button type="button" onClick={() => setTermsOpen(false)} className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-700 hover:bg-mist-50">Close</button></div><iframe src="/terms" title="Chiptrakk Ads Terms and Conditions" className="min-h-[60vh] w-full flex-1 border-0" /></div></div> : null}
     </div>
   );
 }
