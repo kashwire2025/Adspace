@@ -38,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
     const forwardedIp = request.headers.get("cf-connecting-ip")
       ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
       ?? "unknown";
-    if (!(await verifyTurnstileToken(record.turnstileToken, "campaign_publish", forwardedIp))) {
+    if (!(await verifyTurnstileToken(record.turnstileToken, "campaign_publish", forwardedIp, new URL(request.url).hostname))) {
       return errorResponse("Security verification failed. Please complete the challenge again.", 403);
     }
 
