@@ -333,6 +333,7 @@ export const hostedAds = pgTable(
   },
   (table) => [
     check("hosted_ads_duration_check", sql`duration_days IN (14, 30)`),
+    check("hosted_ads_package_tier_check", sql`package_tier IS NULL OR package_tier IN ('standard', 'premium')`),
     check("hosted_ads_price_check", sql`price_cents > 0`),
     index("idx_hosted_ads_public").on(table.status, table.expiresAt, table.publishedAt),
     index("idx_hosted_ads_advertiser").on(table.advertiserId, table.createdAt.desc()),
