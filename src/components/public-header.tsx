@@ -7,7 +7,7 @@ import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 
 const navigationGroups = [
   {
-    title: "Explore 902 Ads",
+    title: "Explore Chiptrakk Ads",
     links: [
       { href: "/#features", label: "Product" },
       { href: "/#platforms", label: "Platforms" },
@@ -20,7 +20,7 @@ const navigationGroups = [
     title: "Advertising",
     links: [
       { href: "/ads", label: "Browse all hosted ads" },
-      { href: "/ads/new", label: "Advertise on 902 Ads" },
+      { href: "/ads/new", label: "Advertise on Chiptrakk Ads" },
       { href: "/advertising-policy", label: "Advertising policy" },
     ],
   },
@@ -47,8 +47,8 @@ export function PublicHeader() {
     <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-2.5">
-          <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-navy-950 text-[10px] font-extrabold tracking-tight text-white">902</span>
-          <span className="text-base font-semibold tracking-tight text-navy-950">902 Ads</span>
+          <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-navy-950 text-[10px] font-extrabold tracking-tight text-white">CA</span>
+          <span className="text-base font-semibold tracking-tight text-navy-950">Chiptrakk Ads</span>
         </Link>
 
         <button
