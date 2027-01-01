@@ -45,7 +45,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
   const { method, idempotency_key: idempotencyKey } = parsed.data;
   // The registered account country is authoritative; never trust a currency
   // supplied by the browser or infer country from the request IP.
-  const currency: PaystackCurrency = user.country?.trim().toLowerCase() === "nigeria" ? "NGN" : "USD";
+  const currency: PaystackCurrency = user.country === "NG" ? "NGN" : "USD";
   if (method !== "card" && currency !== "NGN") {
     return errorResponse("Bank transfer and USSD checkout are currently available only for NGN payments.", 422);
   }
