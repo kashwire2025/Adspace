@@ -44,7 +44,7 @@ export function AppShell({
                 aria-hidden="true"
                 className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-bold text-navy-950"
               >
-                902
+                CA
               </span>
               <span className="text-base font-semibold tracking-tight">
                 Chiptrakk Ads
