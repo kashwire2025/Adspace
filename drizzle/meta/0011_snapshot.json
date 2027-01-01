@@ -1,5 +1,5 @@
 {
-  "id": "d9bfc2b1-58a2-4a63-b1d9-2b764a0bb011",
+  "id": "d0c6c48d-1e5b-4a2f-8d79-0c31d04f0001",
   "prevId": "00000000-0000-4000-8000-000000000010",
   "version": "7",
   "dialect": "postgresql",
@@ -1471,6 +1471,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "package_tier": {
+          "name": "package_tier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1549,6 +1555,10 @@
         "hosted_ads_price_check": {
           "name": "hosted_ads_price_check",
           "value": "price_cents > 0"
+        },
+        "hosted_ads_package_tier_check": {
+          "name": "hosted_ads_package_tier_check",
+          "value": "package_tier IS NULL OR package_tier IN ('standard', 'premium')"
         }
       },
       "isRLSEnabled": false
