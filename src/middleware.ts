@@ -58,5 +58,5 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/orders/:path*", "/campaigns/:path*", "/admin/:path*"],
+  matcher: ["/", "/login", "/dashboard/:path*", "/orders/:path*", "/campaigns/:path*", "/admin/:path*"],
 };
