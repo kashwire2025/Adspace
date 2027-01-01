@@ -16,7 +16,7 @@ function resolveNext(value: FormDataEntryValue | null): string {
   const raw = typeof value === "string" ? value.trim() : "";
   if (!raw) return "/dashboard";
   try {
-    const base = "https://adspace.invalid";
+    const base = "https://chiptrakk.invalid";
     const url = new URL(raw, base);
     if (url.origin !== base) return "/dashboard";
     return `${url.pathname}${url.search}${url.hash}`;
