@@ -11,9 +11,11 @@ import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pay-per-campaign advertising",
+  alternates: { canonical: "/" },
+  openGraph: { title: "Advertising Campaigns Across Leading Platforms", description: "Plan and manage advertising campaigns across supported platforms with clear budgets, transparent fees and connected campaign orders.", url: "/", type: "website" },
+  title: "Advertising Campaigns Across Leading Platforms",
   description:
-    "Plan advertising campaigns across leading platforms with clear budgets, transparent fees, and one place to manage campaign orders.",
+    "Plan and manage advertising campaigns across supported platforms with clear budgets, transparent fees and connected campaign orders.",
 };
 
 const features = [
