@@ -4,14 +4,36 @@ import { PwaRegister } from "@/components/pwa-register";
 import { CookieConsent } from "@/components/cookie-consent";
 import "./globals.css";
 
+const siteUrl = "https://chiptrakk.com";
+const siteDescription =
+  "Plan advertising campaigns across supported platforms and publish sponsored listings on Chiptrakk's hosted ad marketplace.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://chiptrakk.com"),
-  applicationName: "Chiptrakk Ads",
-  title: { default: "Chiptrakk Ads", template: "%s | Chiptrakk Ads" },
-  description: "Chiptrakk Ads is an advertising platform for managing campaigns and discovering hosted advertisements.",
+  metadataBase: new URL(siteUrl),
+  applicationName: "Chiptrakk",
+  title: { default: "Chiptrakk | Advertising Campaigns & Hosted Ads", template: "%s | Chiptrakk" },
+  description: siteDescription,
+  category: "advertising",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Chiptrakk",
+    title: "Chiptrakk | Advertising Campaigns & Hosted Ads",
+    description: siteDescription,
+    url: siteUrl,
+    locale: "en_US",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Chiptrakk — Advertising campaigns and hosted ads" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Chiptrakk | Advertising Campaigns & Hosted Ads",
+    description: siteDescription,
+    images: ["/opengraph-image"],
+  },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Chiptrakk Ads" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Chiptrakk" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#051a30" };
