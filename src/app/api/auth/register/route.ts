@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(80),
+  country: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(12).max(128),
   termsAccepted: z.literal(true),
@@ -67,6 +68,7 @@ export async function POST(request: Request): Promise<Response> {
     const created = await db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values({
         name: parsed.data.name,
+        country: parsed.data.country,
         email: parsed.data.email,
         passwordHash: hashPassword(parsed.data.password),
         role: "user",
