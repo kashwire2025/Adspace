@@ -45,8 +45,16 @@ export function CampaignForm({ platforms }: { platforms: Platform[] }) {
     if (locations.length) targetingJson.geo = locations;
     const ageMin = String(fd.get("targeting_age_min") ?? "").trim();
     const ageMax = String(fd.get("targeting_age_max") ?? "").trim();
-    if (ageMin) targetingJson.age_min = Number(ageMin);
-    if (ageMax) targetingJson.age_max = Number(ageMax);
+    const minAge = ageMin ? Number(ageMin) : undefined;
+    const maxAge = ageMax ? Number(ageMax) : undefined;
+    if ((minAge !== undefined && (!Number.isInteger(minAge) || minAge < 13 || minAge > 65)) ||
+        (maxAge !== undefined && (!Number.isInteger(maxAge) || maxAge < 13 || maxAge > 65)) ||
+        (minAge !== undefined && maxAge !== undefined && minAge > maxAge)) {
+      setFieldErrors({ targeting_json: "Enter valid ages from 13 to 65, with the maximum age not below the minimum age." });
+      setSubmitting(false); setCaptchaResetKey((key) => key + 1); return;
+    }
+    if (minAge !== undefined) targetingJson.age_min = minAge;
+    if (maxAge !== undefined) targetingJson.age_max = maxAge;
     const gender = String(fd.get("targeting_gender") ?? "all");
     if (gender !== "all") targetingJson.gender = gender;
     if (interests.length) targetingJson.interests = interests;
