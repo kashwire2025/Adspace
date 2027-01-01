@@ -73,7 +73,7 @@ export async function POST(request: Request): Promise<Response> {
         gatewayFeeCents: 0,
         fxBufferCents: pricing.fxFeeCents,
         totalChargedCents: pricing.totalChargedCents,
-        currency: parsed.data.currency,
+        currency: "USD", // Campaign budgets and stored order totals are denominated in USD; checkout currency is selected server-side from registered country.
         termsAcceptedAt: acceptedAt,
         status: "pending_payment",
         finalSpentCents: null,
