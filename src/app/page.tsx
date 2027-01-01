@@ -67,8 +67,26 @@ async function getPlatforms(): Promise<Platform[]> {
 
 export default async function HomePage() {
   const platforms = await getPlatforms();
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Chiptrakk",
+      url: "https://chiptrakk.com",
+      logo: "https://chiptrakk.com/icon-512.png",
+      description: "Advertising campaign services and a hosted sponsored-ad marketplace.",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Chiptrakk",
+      url: "https://chiptrakk.com",
+      inLanguage: "en",
+    },
+  ];
   return (
     <PublicShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <section className="bg-navy-950 text-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="max-w-3xl">
