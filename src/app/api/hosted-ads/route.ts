@@ -20,7 +20,9 @@ const schema = z.object({
   description: z.string().trim().min(20).max(1200),
   destination_url: z.string().trim().min(8).max(2048),
   categories: z.array(z.enum(categoryIds as [string, ...string[]])).min(1).max(5).refine((items) => new Set(items).size === items.length),
-  duration_days: z.union([z.literal(14), z.literal(30)]),
+  duration_days: z.number().int().min(1).max(365),
+  public_contact_email: z.union([z.string().trim().email().max(254), z.literal("")]).optional(),
+  show_public_contact_email: z.boolean().default(false),
   terms_accepted: z.literal("true"),
   turnstileToken: z.string().min(10).max(2048),
 });
@@ -52,9 +54,12 @@ export async function POST(request: Request): Promise<Response> {
     title: form.get("title"), description: form.get("description"),
     destination_url: form.get("destination_url"), categories: form.getAll("categories"), tier: form.get("tier"),
     duration_days: Number(form.get("duration_days")), terms_accepted: form.get("terms_accepted"),
+    public_contact_email: String(form.get("public_contact_email") ?? "").trim(),
+    show_public_contact_email: form.get("show_public_contact_email") === "on",
     turnstileToken: form.get("turnstileToken"),
   });
   if (!parsed.success) return errorResponse("Invalid hosted ad details", 422, parsed.error.issues);
+  if (parsed.data.show_public_contact_email && !parsed.data.public_contact_email) return errorResponse("Enter a public contact email or turn off email display.", 422);
 
   const file = form.get("creative_file");
   if (!(file instanceof File)) return errorResponse("Choose an image for your ad.", 422);
@@ -96,6 +101,7 @@ export async function POST(request: Request): Promise<Response> {
       advertiserId: auth.user.id, title: parsed.data.title, description: parsed.data.description,
       destinationUrl: destination.href, creativeUrl: uploaded.url, creativeFileId: uploaded.fileId,
       categories: parsed.data.categories, packageTier: parsed.data.tier, durationDays: parsed.data.duration_days,
+      publicContactEmail: parsed.data.public_contact_email || null, showPublicContactEmail: parsed.data.show_public_contact_email,
       priceCents: quote.totalPriceCents, currency: "USD", status: "pending_payment",
       moderationReason: screening.decision === "review" ? screening.reason : null,
     }).returning({ id: hostedAds.id, priceCents: hostedAds.priceCents, currency: hostedAds.currency, status: hostedAds.status });
