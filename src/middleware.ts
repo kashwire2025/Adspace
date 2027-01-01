@@ -22,6 +22,11 @@ function redirectToLogin(request: NextRequest): NextResponse {
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const host = request.nextUrl.hostname.toLowerCase();
+  if (host === "www.chiptrakk.com") {
+    const canonicalUrl = request.nextUrl.clone();
+    canonicalUrl.hostname = "chiptrakk.com";
+    return NextResponse.redirect(canonicalUrl, 308);
+  }
   if (host === "ctglobal.chiptrakk.com") {
     if (pathname === "/") {
       const ownerUrl = request.nextUrl.clone();
@@ -58,5 +63,5 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard/:path*", "/orders/:path*", "/campaigns/:path*", "/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

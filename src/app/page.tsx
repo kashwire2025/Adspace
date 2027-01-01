@@ -11,9 +11,11 @@ import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pay-per-campaign advertising",
+  alternates: { canonical: "/" },
+  openGraph: { title: "Advertising Campaigns Across Leading Platforms", description: "Plan and manage advertising campaigns across supported platforms with clear budgets, transparent fees and connected campaign orders.", url: "/", type: "website" },
+  title: "Advertising Campaigns Across Leading Platforms",
   description:
-    "Plan advertising campaigns across leading platforms with clear budgets, transparent fees, and one place to manage campaign orders.",
+    "Plan and manage advertising campaigns across supported platforms with clear budgets, transparent fees and connected campaign orders.",
 };
 
 const features = [
@@ -65,8 +67,26 @@ async function getPlatforms(): Promise<Platform[]> {
 
 export default async function HomePage() {
   const platforms = await getPlatforms();
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Chiptrakk",
+      url: "https://chiptrakk.com",
+      logo: "https://chiptrakk.com/icon-512.png",
+      description: "Advertising campaign services and a hosted sponsored-ad marketplace.",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Chiptrakk",
+      url: "https://chiptrakk.com",
+      inLanguage: "en",
+    },
+  ];
   return (
     <PublicShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <section className="bg-navy-950 text-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
           <div className="max-w-3xl">
@@ -85,6 +105,12 @@ export default async function HomePage() {
                 className="inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-navy-950 transition hover:bg-navy-50"
               >
                 Create Account
+              </Link>
+              <Link
+                href="/advertise"
+                className="inline-flex items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Advertising options
               </Link>
               <a
                 href="#platforms"

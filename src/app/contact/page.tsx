@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PublicShell } from "@/components/public-shell";
 import { ContactForm } from "./contact-form";
 
-export const metadata: Metadata = { title: "Contact Us", description: "Contact Chiptrakk Ads customer support." };
+export const metadata: Metadata = { title: "Contact Chiptrakk Support", description: "Contact the Chiptrakk customer support team for help with advertising campaigns, hosted ads, accounts and orders.", alternates: { canonical: "/contact" }, openGraph: { title: "Contact Chiptrakk Support", description: "Contact the Chiptrakk customer support team for help with advertising campaigns, hosted ads, accounts and orders.", url: "/contact", type: "website" } };
 
 export default function ContactPage() {
   return <PublicShell><section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">

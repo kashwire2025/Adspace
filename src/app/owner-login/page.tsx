@@ -6,6 +6,7 @@ import { LoginForm } from "@/app/login/login-form";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
+  robots: { index: false, follow: false, noarchive: true },
   title: "Super Admin sign in",
   description: "Restricted Chiptrakk Ads owner administration sign in.",
 };
