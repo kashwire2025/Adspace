@@ -46,7 +46,28 @@ export const createOrderSchema = z.object({
   platform_key: z.string().trim().min(1).max(64),
   destination_url: destinationUrlSchema,
   creative_url: creativeUrlSchema,
-  targeting_json: z.record(z.string(), z.unknown()),
+  targeting_json: z.record(z.string(), z.unknown()).superRefine((value, ctx) => {
+    const min = value.age_min;
+    const max = value.age_max;
+    if (min !== undefined && (typeof min !== "number" || !Number.isInteger(min) || min < 13 || min > 65)) {
+      ctx.addIssue({ code: "custom", path: ["age_min"], message: "Minimum age must be a whole number from 13 to 65." });
+    }
+    if (max !== undefined && (typeof max !== "number" || !Number.isInteger(max) || max < 13 || max > 65)) {
+      ctx.addIssue({ code: "custom", path: ["age_max"], message: "Maximum age must be a whole number from 13 to 65." });
+    }
+    if (typeof min === "number" && typeof max === "number" && min > max) {
+      ctx.addIssue({ code: "custom", path: ["age_max"], message: "Maximum age must be greater than or equal to minimum age." });
+    }
+    for (const key of ["geo", "interests"] as const) {
+      const items = value[key];
+      if (items !== undefined && (!Array.isArray(items) || items.length > 30 || items.some((item) => typeof item !== "string" || item.length > 100))) {
+        ctx.addIssue({ code: "custom", path: [key], message: "Provide up to 30 text values, each no longer than 100 characters." });
+      }
+    }
+    if (value.gender !== undefined && !["male", "female"].includes(String(value.gender))) {
+      ctx.addIssue({ code: "custom", path: ["gender"], message: "Invalid gender targeting value." });
+    }
+  }),
   ad_spend_cents: z
     .number()
     .int()
