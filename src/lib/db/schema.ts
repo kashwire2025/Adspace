@@ -319,6 +319,7 @@ export const hostedAds = pgTable(
     creativeUrl: text("creative_url").notNull(),
     creativeFileId: text("creative_file_id"),
     categories: jsonb("categories").$type<string[]>().notNull(),
+    packageTier: text("package_tier"),
     durationDays: integer("duration_days").notNull(),
     priceCents: integer("price_cents").notNull(),
     currency: char("currency", { length: 3 }).notNull().default("USD"),
