@@ -322,6 +322,7 @@ export const hostedAds = pgTable(
     creativeUrl: text("creative_url").notNull(),
     creativeFileId: text("creative_file_id"),
     categories: jsonb("categories").$type<string[]>().notNull(),
+    targetCountries: jsonb("target_countries").$type<string[]>().notNull().default(sql`'["*"]'::jsonb`),
     packageTier: text("package_tier"),
     publicContactEmail: text("public_contact_email"),
     showPublicContactEmail: boolean("show_public_contact_email").notNull().default(false),
@@ -338,6 +339,7 @@ export const hostedAds = pgTable(
   },
   (table) => [
     check("hosted_ads_duration_days_check", sql`duration_days BETWEEN 1 AND 365`),
+    check("hosted_ads_target_countries_check", sql`jsonb_typeof(target_countries) = 'array' AND jsonb_array_length(target_countries) BETWEEN 1 AND 250`),
     check("hosted_ads_public_contact_email_check", sql`show_public_contact_email = false OR public_contact_email IS NOT NULL`),
     check("hosted_ads_package_tier_check", sql`package_tier IS NULL OR package_tier IN ('standard', 'premium')`),
     check("hosted_ads_price_check", sql`price_cents > 0`),
