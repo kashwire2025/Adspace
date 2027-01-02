@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
@@ -17,7 +17,7 @@ export default async function HostedAdsPage({ searchParams }: { searchParams: Pr
   const filter: Filter = statuses.includes(params.status as Filter) ? params.status as Filter : "all";
   const db = getDb();
   const ads = await db.select().from(hostedAds).where(eq(hostedAds.advertiserId, user.id)).orderBy(desc(hostedAds.createdAt));
-  const attempts = ads.length ? await db.select().from(hostedAdPaymentAttempts).where(inArray(hostedAdPaymentAttempts.hostedAdId, ads.map((ad) => ad.id))).orderBy(desc(hostedAdPaymentAttempts.createdAt)) : [];
+  const attempts = ads.length ? await db.select().from(hostedAdPaymentAttempts).where(and(inArray(hostedAdPaymentAttempts.hostedAdId, ads.map((ad) => ad.id)), eq(hostedAdPaymentAttempts.hiddenFromAdvertiser, false))).orderBy(desc(hostedAdPaymentAttempts.createdAt)) : [];
   const latestAttemptByAd = new Map<string, (typeof attempts)[number]>();
   for (const attempt of attempts) if (!latestAttemptByAd.has(attempt.hostedAdId)) latestAttemptByAd.set(attempt.hostedAdId, attempt);
   const failedAdIds = new Set([...latestAttemptByAd.values()].filter((attempt) => attempt.status === "failed").map((attempt) => attempt.hostedAdId));
