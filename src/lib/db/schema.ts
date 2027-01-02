@@ -200,6 +200,7 @@ export const paymentAttempts = pgTable(
     fxRateSource: text("fx_rate_source"),
     fxQuotedAt: timestamp("fx_quoted_at", { withTimezone: true }),
     status: text("status").notNull().default("initialized"),
+    hiddenFromAdvertiser: boolean("hidden_from_advertiser").notNull().default(false),
     checkoutUrl: text("checkout_url").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
