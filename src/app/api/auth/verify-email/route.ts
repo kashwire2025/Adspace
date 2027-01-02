@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { emailVerificationTokens, users } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 
@@ -29,9 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const now = new Date();
-  const db = getWebhookDb();
-
-  const result = await db.transaction(async (tx) => {
+  const result = await withWebhookDb((db) => db.transaction(async (tx) => {
     const [record] = await tx
       .select({ id: emailVerificationTokens.id, userId: emailVerificationTokens.userId })
       .from(emailVerificationTokens)
@@ -71,7 +69,7 @@ export async function POST(request: Request): Promise<Response> {
       .where(eq(users.id, record.userId));
 
     return { status: "verified" as const };
-  });
+  }));
 
   if (result.status === "used") return errorResponse("Token already used", 409);
   if (result.status === "expired") return errorResponse("Token expired", 410);
