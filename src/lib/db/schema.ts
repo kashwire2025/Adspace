@@ -361,6 +361,7 @@ export const hostedAdPaymentAttempts = pgTable(
     amountMinor: integer("amount_minor").notNull(),
     gatewayFeeMinor: integer("gateway_fee_minor").notNull(),
     status: text("status").notNull().default("initializing"),
+    hiddenFromAdvertiser: boolean("hidden_from_advertiser").notNull().default(false),
     checkoutUrl: text("checkout_url").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
