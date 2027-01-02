@@ -9,6 +9,7 @@ export function HostedAdTrackedLink({ adId, href, children, className, imageAlt 
   children: ReactNode;
   className?: string;
   imageAlt?: string;
+  trackImpression?: boolean;
 }) {
   useEffect(() => {
     void fetch(`/api/hosted-ads/${adId}/event`, {
@@ -17,7 +18,7 @@ export function HostedAdTrackedLink({ adId, href, children, className, imageAlt 
       body: JSON.stringify({ event: "impression" }),
       keepalive: true,
     }).catch(() => undefined);
-  }, [adId]);
+  }, [adId, trackImpression]);
 
   function trackClick() {
     void fetch(`/api/hosted-ads/${adId}/event`, {
