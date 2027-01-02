@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { orders, paymentAttempts } from "@/lib/db/schema";
+import { auditLogs, orders, paymentAttempts } from "@/lib/db/schema";
 import { calculatePricing } from "@/lib/pricing";
 import {
   getOrderAccess,
@@ -86,6 +86,11 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
       totalChargedCents: orders.totalChargedCents, currency: orders.currency,
     });
     if (!updated) return errorResponse("The campaign changed while you were editing it. Refresh and try again.", 409);
+    await db.insert(auditLogs).values({
+      actorId: user.id, actorRoleSnapshot: user.role, targetType: "order", targetId: id,
+      action: "campaign_budget_adjusted",
+      metadataJson: { previous_ad_spend_cents: order.adSpendCents, new_ad_spend_cents: updated.adSpendCents, previous_service_fee_cents: order.commissionCents, new_service_fee_cents: updated.commissionCents },
+    });
     return jsonResponse({ updated: true, order: updated });
   } catch (error) {
     console.error("PATCH /api/orders/[id] failed", error);
