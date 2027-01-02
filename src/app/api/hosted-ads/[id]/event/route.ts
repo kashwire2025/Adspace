@@ -7,7 +7,7 @@ import { errorResponse, jsonResponse } from "@/lib/api/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const schema = z.object({ event: z.enum(["impression", "click"]) });
+const schema = z.object({ event: z.enum(["impression", "click"]), referrer_host: z.string().max(255).nullable().optional() });
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   if (request.headers.get("origin") !== new URL(request.url).origin) return errorResponse("Invalid request origin", 403);
@@ -27,11 +27,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const country = (request.headers.get("cf-ipcountry") ?? "").toUpperCase();
   const countryCode = /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;
   if (!ad.targetCountries.includes("*") && (!countryCode || !ad.targetCountries.includes(countryCode))) return errorResponse("Ad is not targeted to this location", 404);
-  let referrerHost: string | null = null;
-  try {
-    const referrer = request.headers.get("referer");
-    if (referrer) referrerHost = new URL(referrer).hostname.slice(0, 255);
-  } catch { referrerHost = null; }
+  const referrerHost = parsed.data.referrer_host?.toLowerCase().replace(/[^a-z0-9.-]/g, "").slice(0, 255) || null;
   await db.insert(hostedAdAnalyticsEvents).values({
     hostedAdId: id,
     eventType: parsed.data.event,
