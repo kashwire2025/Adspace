@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi, requireRole } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { getDb } from "@/lib/db/client";
 import { auditLogs, hostedAds } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 
@@ -14,7 +14,7 @@ export async function PATCH(request:Request,context:{params:Promise<{id:string}>
   const {id}=await context.params; let body:unknown;
   try{body=await request.json();}catch{return errorResponse("Invalid JSON",400);}
   const parsed=schema.safeParse(body);if(!parsed.success)return errorResponse("Invalid moderation action",422);
-  const db=getWebhookDb(); const [ad]=await db.select().from(hostedAds).where(eq(hostedAds.id,id)).limit(1);
+  const db=getDb(); const [ad]=await db.select().from(hostedAds).where(eq(hostedAds.id,id)).limit(1);
   if(!ad)return errorResponse("Ad not found",404);
   const now=new Date();
   if(parsed.data.action==="approve"){
