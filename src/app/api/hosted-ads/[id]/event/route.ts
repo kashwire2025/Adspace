@@ -25,7 +25,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   )).limit(1);
   if (!ad) return errorResponse("Ad is not currently available", 404);
   const country = (request.headers.get("cf-ipcountry") ?? "").toUpperCase();
-  const countryCode = /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;\n  if (!ad.targetCountries.includes("*") && (!countryCode || !ad.targetCountries.includes(countryCode))) return errorResponse("Ad is not targeted to this location", 404);
+  const countryCode = /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;
+  if (!ad.targetCountries.includes("*") && (!countryCode || !ad.targetCountries.includes(countryCode))) return errorResponse("Ad is not targeted to this location", 404);
   let referrerHost: string | null = null;
   try {
     const referrer = request.headers.get("referer");
