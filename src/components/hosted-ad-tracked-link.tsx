@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 export function HostedAdTrackedLink({ adId, href, children, className, trackImpression = true }: {
@@ -30,5 +30,5 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
     }).catch(() => undefined);
   }
 
-  return <a href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick}>{children}</a>;
+  return <a href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick} ref={anchorRef}>{children}</a>;
 }
