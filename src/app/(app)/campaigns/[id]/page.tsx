@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
@@ -11,6 +11,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
 import { PaymentCheckout } from "./payment-checkout";
 import { CountrySetup } from "./country-setup";
+import { CampaignAmountEditor } from "./amount-editor";
+import { HideCampaignPaymentAttempt } from "./hide-payment-attempt";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +40,7 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     .orderBy(desc(payments.createdAt))
     .limit(1);
   const [paymentAttempt] = await db.select().from(paymentAttempts)
-    .where(eq(paymentAttempts.orderId, order.id))
+    .where(and(eq(paymentAttempts.orderId, order.id), eq(paymentAttempts.hiddenFromAdvertiser, false)))
     .orderBy(desc(paymentAttempts.createdAt))
     .limit(1);
   const attemptRate = Number(paymentAttempt?.fxRate ?? "1");
@@ -53,13 +55,13 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
-          Campaign snapshot
+          Campaign details
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
           {platform?.displayName ?? order.platformKey}
         </h1>
         <p className="mt-1 text-sm text-navy-700/70">
-          Read-only order record. Created {formatDate(order.createdAt)}.
+          Created {formatDate(order.createdAt)}.
         </p>
       </div>
 
@@ -85,6 +87,8 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
       </div>
 
       {order.status === "pending_payment" ? (user.country ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} currency={user.country === "NG" ? "NGN" : "USD"} /> : <CountrySetup />) : null}
+      {order.status === "pending_payment" && (!paymentAttempt || paymentAttempt.status === "failed") ? <CampaignAmountEditor orderId={order.id} initialSpendCents={order.adSpendCents} /> : null}
+      {paymentAttempt?.status === "failed" ? <div className="rounded-xl border border-navy-100 bg-white p-4"><p className="text-sm font-semibold text-navy-950">Failed payment attempt</p><p className="mt-1 text-xs text-navy-700/70">{paymentAttempt.providerRef} · {formatCents(paymentAttempt.amountMinor, paymentAttempt.currency)}</p><HideCampaignPaymentAttempt id={paymentAttempt.id} /><p className="mt-2 text-xs text-navy-700/60">Hiding removes it from your view only. Chiptrakk retains the financial record for audit and reconciliation.</p></div> : null}
       <CampaignActions orderId={order.id} status={order.status} />
     </div>
   );
