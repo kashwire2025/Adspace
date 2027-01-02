@@ -200,6 +200,7 @@ export const paymentAttempts = pgTable(
     fxRateSource: text("fx_rate_source"),
     fxQuotedAt: timestamp("fx_quoted_at", { withTimezone: true }),
     status: text("status").notNull().default("initialized"),
+    hiddenFromAdvertiser: boolean("hidden_from_advertiser").notNull().default(false),
     checkoutUrl: text("checkout_url").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -322,6 +323,7 @@ export const hostedAds = pgTable(
     creativeUrl: text("creative_url").notNull(),
     creativeFileId: text("creative_file_id"),
     categories: jsonb("categories").$type<string[]>().notNull(),
+    targetCountries: jsonb("target_countries").$type<string[]>().notNull().default(sql`'["*"]'::jsonb`),
     packageTier: text("package_tier"),
     publicContactEmail: text("public_contact_email"),
     showPublicContactEmail: boolean("show_public_contact_email").notNull().default(false),
@@ -338,6 +340,7 @@ export const hostedAds = pgTable(
   },
   (table) => [
     check("hosted_ads_duration_days_check", sql`duration_days BETWEEN 1 AND 365`),
+    check("hosted_ads_target_countries_check", sql`jsonb_typeof(target_countries) = 'array' AND jsonb_array_length(target_countries) BETWEEN 1 AND 250`),
     check("hosted_ads_public_contact_email_check", sql`show_public_contact_email = false OR public_contact_email IS NOT NULL`),
     check("hosted_ads_package_tier_check", sql`package_tier IS NULL OR package_tier IN ('standard', 'premium')`),
     check("hosted_ads_price_check", sql`price_cents > 0`),
@@ -359,6 +362,7 @@ export const hostedAdPaymentAttempts = pgTable(
     amountMinor: integer("amount_minor").notNull(),
     gatewayFeeMinor: integer("gateway_fee_minor").notNull(),
     status: text("status").notNull().default("initializing"),
+    hiddenFromAdvertiser: boolean("hidden_from_advertiser").notNull().default(false),
     checkoutUrl: text("checkout_url").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -385,4 +389,24 @@ export const hostedAdReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("idx_hosted_ad_reports_status").on(table.status, table.createdAt.desc())],
+);
+
+
+export const hostedAdAnalyticsEvents = pgTable(
+  "hosted_ad_analytics_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostedAdId: uuid("hosted_ad_id").notNull().references(() => hostedAds.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    countryCode: char("country_code", { length: 2 }),
+    referrerHost: text("referrer_host"),
+    eventDate: date("event_date").notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("hosted_ad_analytics_event_type_check", sql`event_type IN ('impression', 'click')`),
+    check("hosted_ad_analytics_country_check", sql`country_code IS NULL OR country_code ~ '^[A-Z]{2}$'`),
+    index("idx_hosted_ad_analytics_ad_date").on(table.hostedAdId, table.eventDate),
+    index("idx_hosted_ad_analytics_date_country").on(table.eventDate, table.countryCode),
+  ],
 );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateHostedAdPrice, HOSTED_AD_CATEGORY_LIMIT } from "../src/lib/hosted-ads/pricing";
+import { calculateHostedAdPrice, HOSTED_AD_CATEGORIES, HOSTED_AD_CATEGORY_LIMIT } from "../src/lib/hosted-ads/pricing";
 
 test("Standard daily pricing is $5 plus $2.50 per additional category", () => {
   assert.deepEqual([1,2,3,4,5].map(n => calculateHostedAdPrice("standard",1,n).totalPriceCents), [500,750,1000,1250,1500]);
@@ -25,4 +25,14 @@ test("hosted ad pricing rejects invalid durations and category counts", () => {
   assert.throws(() => calculateHostedAdPrice("standard",1,0),RangeError);
   assert.throws(() => calculateHostedAdPrice("standard",1,1.5),RangeError);
   assert.throws(() => calculateHostedAdPrice("standard",1,6),RangeError);
+});
+
+test("every hosted ad category has a unique id and a complete colour treatment", () => {
+  const ids = HOSTED_AD_CATEGORIES.map((category) => category.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const category of HOSTED_AD_CATEGORIES) {
+    assert.ok(category.color.includes("border-"), `Missing border colour for ${category.id}`);
+    assert.ok(category.color.includes("bg-"), `Missing background colour for ${category.id}`);
+    assert.ok(category.color.includes("text-"), `Missing text colour for ${category.id}`);
+  }
 });

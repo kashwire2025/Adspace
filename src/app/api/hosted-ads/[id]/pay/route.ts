@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, desc } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -32,11 +32,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return errorResponse("This payment attempt cannot be reused.", 409);
   }
   const [activeAttempt] = await db.select().from(hostedAdPaymentAttempts)
-    .where(and(eq(hostedAdPaymentAttempts.hostedAdId, ad.id), eq(hostedAdPaymentAttempts.status, "initialized"))).limit(1);
-  if (activeAttempt?.checkoutUrl) {
+    .where(and(eq(hostedAdPaymentAttempts.hostedAdId, ad.id), inArray(hostedAdPaymentAttempts.status, ["initializing", "initialized"])))
+    .orderBy(desc(hostedAdPaymentAttempts.createdAt)).limit(1);
+  if (activeAttempt?.status === "initialized" && activeAttempt.checkoutUrl) {
     return jsonResponse({ authorization_url: activeAttempt.checkoutUrl, reference: activeAttempt.providerRef, amount: activeAttempt.amountMinor, currency: activeAttempt.currency, package_cost: ad.priceCents, gateway_fee: activeAttempt.gatewayFeeMinor, reused: true });
   }
-  if (activeAttempt) return errorResponse("A payment session is already being prepared for this ad. Please retry shortly.", 409);
+  if (activeAttempt) return errorResponse("A payment session is already being prepared for this ad. Please wait for it to finish before retrying.", 409);
   let attemptId: string | null = null;
   try {
     const base = process.env.APP_BASE_URL?.trim() || new URL(request.url).origin;

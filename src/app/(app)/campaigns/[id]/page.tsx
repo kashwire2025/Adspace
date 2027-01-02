@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth/session";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
+import { auditLogs, orders, paymentAttempts, payments, platformConfigs } from "@/lib/db/schema";
 import { getOrderAccess } from "@/lib/api/orders-access";
 import { formatCents, formatDate, formatDateTime } from "@/lib/utils";
 import { PRICING_RATES } from "@/lib/pricing";
@@ -11,6 +11,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { CampaignActions } from "./campaign-detail-actions";
 import { PaymentCheckout } from "./payment-checkout";
 import { CountrySetup } from "./country-setup";
+import { CampaignAmountEditor } from "./amount-editor";
+import { HideCampaignPaymentAttempt } from "./hide-payment-attempt";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +39,22 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     .where(eq(payments.orderId, order.id))
     .orderBy(desc(payments.createdAt))
     .limit(1);
-  const [paymentAttempt] = await db.select().from(paymentAttempts)
-    .where(eq(paymentAttempts.orderId, order.id))
-    .orderBy(desc(paymentAttempts.createdAt))
-    .limit(1);
+  const visibleAttempts = await db.select().from(paymentAttempts)
+    .where(and(eq(paymentAttempts.orderId, order.id), eq(paymentAttempts.hiddenFromAdvertiser, false)))
+    .orderBy(desc(paymentAttempts.createdAt));
+  const paymentAttempt = visibleAttempts[0];
+  const auditEvents = await db.select().from(auditLogs)
+    .where(and(eq(auditLogs.targetType, "order"), eq(auditLogs.targetId, order.id)))
+    .orderBy(desc(auditLogs.createdAt));
+  const timeline = [
+    { at: order.createdAt, title: "Campaign created", detail: "Your external platform campaign order was submitted." },
+    ...visibleAttempts.flatMap((attempt) => [
+      { at: attempt.createdAt, title: "Payment attempt started", detail: `${attempt.providerRef} · ${formatCents(attempt.amountMinor, attempt.currency)} total, including ${formatCents(attempt.gatewayFeeMinor, attempt.currency)} gateway fee` },
+      ...(attempt.updatedAt.getTime() > attempt.createdAt.getTime() ? [{ at: attempt.updatedAt, title: `Payment ${attempt.status.replaceAll("_", " ")}`, detail: `Latest recorded status for reference ${attempt.providerRef}.` }] : []),
+    ]),
+    ...(payment ? [{ at: payment.webhookVerifiedAt, title: "Payment confirmed", detail: `Verified Paystack reference ${payment.gatewayRef}.` }] : []),
+    ...auditEvents.map((event) => ({ at: event.createdAt, title: event.action.replaceAll("_", " "), detail: typeof event.metadataJson === "object" && event.metadataJson && "reason" in event.metadataJson ? String(event.metadataJson.reason ?? "Campaign update") : "Campaign status update." })),
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   const attemptRate = Number(paymentAttempt?.fxRate ?? "1");
   const actualFxFee = paymentAttempt?.currency === "NGN" ? Math.round(PRICING_RATES.fxFeeCents * attemptRate) : 0;
   const [platform] = await db
@@ -53,13 +67,13 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">
-          Campaign snapshot
+          Campaign details
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">
           {platform?.displayName ?? order.platformKey}
         </h1>
         <p className="mt-1 text-sm text-navy-700/70">
-          Read-only order record. Created {formatDate(order.createdAt)}.
+          Created {formatDate(order.createdAt)}.
         </p>
       </div>
 
@@ -84,7 +98,10 @@ export default async function CampaignDetailPage({ params }: RouteContext) {
         </dl>
       </div>
 
+      <section className="rounded-2xl border border-navy-100 bg-white p-5"><h2 className="text-lg font-semibold text-navy-950">Campaign timeline</h2>{timeline.length ? <ol className="mt-4 space-y-4 border-l border-navy-200 pl-4">{timeline.map((event, index) => <li key={`${event.title}-${index}`} className="relative"><span className="absolute -left-[1.32rem] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-navy-700 ring-1 ring-navy-200" /><p className="text-sm font-semibold capitalize text-navy-950">{event.title}</p><p className="mt-0.5 text-xs text-navy-700/60">{formatDateTime(event.at)}</p><p className="mt-1 break-words text-sm text-navy-700/75">{event.detail}</p></li>)}</ol> : <p className="mt-3 text-sm text-navy-700/70">No campaign events have been recorded yet.</p>}</section>
       {order.status === "pending_payment" ? (user.country ? <PaymentCheckout orderId={order.id} adSpendCents={order.adSpendCents} currency={user.country === "NG" ? "NGN" : "USD"} /> : <CountrySetup />) : null}
+      {order.status === "pending_payment" && (!paymentAttempt || paymentAttempt.status === "failed") ? <CampaignAmountEditor orderId={order.id} initialSpendCents={order.adSpendCents} /> : null}
+      {paymentAttempt?.status === "failed" ? <div className="rounded-xl border border-navy-100 bg-white p-4"><p className="text-sm font-semibold text-navy-950">Failed payment attempt</p><p className="mt-1 text-xs text-navy-700/70">{paymentAttempt.providerRef} · {formatCents(paymentAttempt.amountMinor, paymentAttempt.currency)}</p><HideCampaignPaymentAttempt id={paymentAttempt.id} /><p className="mt-2 text-xs text-navy-700/60">Hiding removes it from your view only. Chiptrakk retains the financial record for audit and reconciliation.</p></div> : null}
       <CampaignActions orderId={order.id} status={order.status} />
     </div>
   );
