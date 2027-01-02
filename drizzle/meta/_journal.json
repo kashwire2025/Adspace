@@ -134,6 +134,13 @@
       "when": 1798880200000,
       "tag": "0018_hosted_ad_payment_history_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798880300000,
+      "tag": "0019_restrict_application_payment_deletes",
+      "breakpoints": true
     }
   ]
 }
