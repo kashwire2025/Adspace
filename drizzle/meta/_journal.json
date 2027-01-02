@@ -120,6 +120,13 @@
       "when": 1798880000000,
       "tag": "0016_hosted_ad_country_targeting",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798880100000,
+      "tag": "0017_hosted_ad_analytics",
+      "breakpoints": true
     }
   ]
 }
