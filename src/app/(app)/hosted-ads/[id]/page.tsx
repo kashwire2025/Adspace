@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { auditLogs, hostedAdPaymentAttempts, hostedAds } from "@/lib/db/schema";
 import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 import { formatCents, formatDateTime } from "@/lib/utils";
+import { HostedAdAmountEditor } from "./amount-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ export default async function HostedAdDetailPage({ params }: { params: Promise<{
       </dl>
       {ad.status === "pending_payment" ? <Link href={`/ads/${ad.id}/checkout`} className="mt-5 inline-flex rounded-xl bg-navy-950 px-4 py-2.5 text-sm font-semibold text-white">Continue to checkout</Link> : null}
       {ad.moderationReason ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Moderation note: {ad.moderationReason}</p> : null}
+      {ad.status === "pending_payment" ? <HostedAdAmountEditor id={ad.id} tier={ad.packageTier} initialDuration={ad.durationDays} initialCategories={ad.categories} /> : null}
     </section>
     <section className="rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-navy-950">Campaign timeline</h2>
