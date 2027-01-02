@@ -20,12 +20,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const now = new Date();
   const db = getDb();
-  const [ad] = await db.select({ id: hostedAds.id }).from(hostedAds).where(and(
+  const [ad] = await db.select({ id: hostedAds.id, targetCountries: hostedAds.targetCountries }).from(hostedAds).where(and(
     eq(hostedAds.id, id), eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, now),
   )).limit(1);
   if (!ad) return errorResponse("Ad is not currently available", 404);
   const country = (request.headers.get("cf-ipcountry") ?? "").toUpperCase();
-  const countryCode = /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;
+  const countryCode = /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;\n  if (!ad.targetCountries.includes("*") && (!countryCode || !ad.targetCountries.includes(countryCode))) return errorResponse("Ad is not targeted to this location", 404);
   let referrerHost: string | null = null;
   try {
     const referrer = request.headers.get("referer");
