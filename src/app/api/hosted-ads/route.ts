@@ -22,7 +22,7 @@ const schema = z.object({
   description: z.string().trim().min(20).max(1200),
   destination_url: z.string().trim().min(8).max(2048),
   categories: z.array(z.enum(categoryIds as [string, ...string[]])).min(1).max(5).refine((items) => new Set(items).size === items.length),
-  target_countries: z.string().trim().min(1).max(1000).transform((value) => value.toUpperCase() === "WORLDWIDE" ? ["*"] : value.split(/[\s,;]+/).filter(Boolean)).pipe(z.array(z.string()).min(1).max(250).refine((items) => items.every((code) => countryCodes.has(code)) && new Set(items).size === items.length)),
+  target_countries: z.string().trim().min(1).max(1000).transform((value) => value.toUpperCase() === "WORLDWIDE" ? ["*"] : value.split(/[\s,;]+/).filter(Boolean)).pipe(z.array(z.string()).min(1).max(250).refine((items) => (items.length === 1 && items[0] === "*") || (items.every((code) => countryCodes.has(code)) && new Set(items).size === items.length))),
   duration_days: z.number().int().min(1).max(365),
   public_contact_email: z.union([z.string().trim().email().max(254), z.literal("")]).optional(),
   show_public_contact_email: z.boolean().default(false),
