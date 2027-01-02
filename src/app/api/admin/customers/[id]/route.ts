@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, users } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 
@@ -36,8 +36,7 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
   if (!parsed.success) return errorResponse("Choose a valid customer account status.", 422);
 
   const { id } = await params;
-  const db = getWebhookDb();
-  const result = await db.transaction(async (tx) => {
+  const result = await withWebhookDb((db) => db.transaction(async (tx) => {
     const [target] = await tx
       .select({ id: users.id, status: users.status, role: users.role })
       .from(users)
@@ -67,7 +66,7 @@ export async function PATCH(request: Request, { params }: RouteContext): Promise
     });
 
     return { kind: "updated" as const, status: parsed.data.status };
-  });
+  }));
 
   if (result.kind === "not_found") return errorResponse("Customer account not found.", 404);
   return jsonResponse({ id, status: result.status, updated: result.kind === "updated" }, 200);
