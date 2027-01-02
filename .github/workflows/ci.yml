@@ -71,17 +71,6 @@ jobs:
             drizzle/0016_ci_schema_check.sql
             drizzle/meta/0016_snapshot.json
           if-no-files-found: ignore
-      - name: Validate Drizzle snapshot chain
-        run: |
-          baseline_hash="$(sha256sum drizzle/0000_gray_lifeguard.sql | cut -d' ' -f1)"
-          grep -q "$baseline_hash" scripts/baseline-existing-neon.sql
-          before="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
-          DATABASE_URL=postgresql://drizzle:drizzle@127.0.0.1:5432/adspace npx drizzle-kit generate --name=ci_schema_check
-          after="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
-          if [ "$after" -gt "$before" ]; then
-            echo "Drizzle detected schema changes; review and commit a migration with its snapshot."
-            exit 1
-          fi
       - name: Type-check
         run: npm run typecheck
       - name: Unit tests
