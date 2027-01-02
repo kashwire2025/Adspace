@@ -7,7 +7,8 @@ import type { AuthUser } from "@/lib/auth/session";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/orders", label: "My orders" },
+  { href: "/orders", label: "External campaigns" },
+  { href: "/hosted-ads", label: "My hosted ads" },
   { href: "/campaigns/new", label: "Advertise on platforms" },
   { href: "/ads", label: "Browse hosted ads" },
   { href: "/ads/new", label: "Publish a hosted ad" },
