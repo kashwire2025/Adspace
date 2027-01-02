@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders } from "@/lib/db/schema";
 import { calculateRefundAmounts } from "./refund-calculation";
 
@@ -23,9 +23,7 @@ export async function settleOrderRefund(input: {
   actorId: string | null;
   actorRole: string;
 }): Promise<SettleRefundResult> {
-  const db = getWebhookDb();
-
-  return db.transaction(async (tx) => {
+  return withWebhookDb((db) => db.transaction(async (tx) => {
     const [locked] = await tx
       .select()
       .from(orders)
@@ -100,5 +98,5 @@ export async function settleOrderRefund(input: {
       totalRefundCents: totalRefund,
       idempotentReplay: false,
     };
-  });
+  }));
 }
