@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const statuses = ["all", "pending_payment", "pending_review", "published", "rejected", "suspended", "expired"] as const;
+const statuses = ["all", "pending_payment", "screening", "pending_review", "published", "rejected", "suspended", "expired"] as const;
 type Filter = (typeof statuses)[number];
 
 export default async function HostedAdsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
