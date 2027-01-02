@@ -23,7 +23,10 @@ export default async function HostedAdDetailPage({ params }: { params: Promise<{
 
   const timeline = [
     { at: ad.createdAt, title: "Ad submitted", detail: "Your hosted ad was created." },
-    ...(attempts.map((attempt) => ({ at: attempt.createdAt, title: "Payment attempt", detail: `${attempt.status.replaceAll("_", " ")} · ${attempt.providerRef} · ${formatCents(attempt.amountMinor, attempt.currency)} (includes ${formatCents(attempt.gatewayFeeMinor, attempt.currency)} gateway fee)` }))),
+    ...(attempts.flatMap((attempt) => [
+      { at: attempt.createdAt, title: "Payment attempt started", detail: `${attempt.providerRef} · ${formatCents(attempt.amountMinor, attempt.currency)} total, including ${formatCents(attempt.gatewayFeeMinor, attempt.currency)} gateway fee` },
+      ...(attempt.updatedAt.getTime() > attempt.createdAt.getTime() ? [{ at: attempt.updatedAt, title: `Payment ${attempt.status.replaceAll("_", " ")}`, detail: `Latest recorded status for reference ${attempt.providerRef}.` }] : []),
+    ])),
     ...(ad.paidAt ? [{ at: ad.paidAt, title: "Payment confirmed", detail: "Payment was verified for this hosted ad." }] : []),
     ...(ad.publishedAt ? [{ at: ad.publishedAt, title: "Ad published", detail: "Your hosted ad became visible in the marketplace." }] : []),
     ...events.map((event) => ({ at: event.createdAt, title: event.action.replaceAll("_", " "), detail: typeof event.metadataJson === "object" && event.metadataJson && "reason" in event.metadataJson ? String(event.metadataJson.reason ?? "Administrative update") : "Administrative update" })),
