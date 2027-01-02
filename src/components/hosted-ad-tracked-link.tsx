@@ -22,7 +22,7 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
       void fetch(`/api/hosted-ads/${adId}/event`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ event: "impression" }),
+        body: JSON.stringify({ event: "impression", referrer_host: safeReferrerHost() }),
         keepalive: true,
       }).catch(() => undefined);
       observer.disconnect();
@@ -35,10 +35,15 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
     void fetch(`/api/hosted-ads/${adId}/event`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ event: "click" }),
+      body: JSON.stringify({ event: "click", referrer_host: safeReferrerHost() }),
       keepalive: true,
     }).catch(() => undefined);
   }
 
   return <a ref={anchorRef} href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick}>{children}</a>;
+}
+
+function safeReferrerHost(): string | null {
+  try { return document.referrer ? new URL(document.referrer).hostname.slice(0, 255) : null; }
+  catch { return null; }
 }
