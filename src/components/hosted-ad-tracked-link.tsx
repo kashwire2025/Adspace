@@ -1,0 +1,32 @@
+"use client";
+
+import { useEffect } from "react";
+import type { ReactNode } from "react";
+
+export function HostedAdTrackedLink({ adId, href, children, className, imageAlt }: {
+  adId: string;
+  href: string;
+  children: ReactNode;
+  className?: string;
+  imageAlt?: string;
+}) {
+  useEffect(() => {
+    void fetch(`/api/hosted-ads/${adId}/event`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event: "impression" }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, [adId]);
+
+  function trackClick() {
+    void fetch(`/api/hosted-ads/${adId}/event`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ event: "click" }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }
+
+  return <a href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick}>{children}</a>;
+}
