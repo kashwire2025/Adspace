@@ -11,6 +11,7 @@ const navItems = [
   { href: "/hosted-ads", label: "My hosted ads" },
   { href: "/campaigns/new", label: "Advertise on platforms" },
   { href: "/ads", label: "Browse hosted ads" },
+  { href: "/ads#categories", label: "Hosted ad categories" },
   { href: "/ads/new", label: "Publish a hosted ad" },
   { href: "/admin/hosted-ads", label: "Hosted ad moderation" },
   { href: "/contact", label: "Contact support" },
