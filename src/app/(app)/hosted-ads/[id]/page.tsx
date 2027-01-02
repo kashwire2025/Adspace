@@ -7,6 +7,7 @@ import { auditLogs, hostedAdPaymentAttempts, hostedAds } from "@/lib/db/schema";
 import { HOSTED_AD_CATEGORIES } from "@/lib/hosted-ads/pricing";
 import { formatCents, formatDateTime } from "@/lib/utils";
 import { HostedAdAmountEditor } from "./amount-editor";
+import { HidePaymentAttempt } from "./hide-payment-attempt";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function HostedAdDetailPage({ params }: { params: Promise<{
   if (!ad) notFound();
 
   const [attempts, events] = await Promise.all([
-    db.select().from(hostedAdPaymentAttempts).where(eq(hostedAdPaymentAttempts.hostedAdId, id)).orderBy(desc(hostedAdPaymentAttempts.createdAt)),
+    db.select().from(hostedAdPaymentAttempts).where(and(eq(hostedAdPaymentAttempts.hostedAdId, id), eq(hostedAdPaymentAttempts.hiddenFromAdvertiser, false))).orderBy(desc(hostedAdPaymentAttempts.createdAt)),
     db.select().from(auditLogs).where(and(eq(auditLogs.targetType, "hosted_ad"), eq(auditLogs.targetId, id))).orderBy(desc(auditLogs.createdAt)),
   ]);
 
@@ -58,7 +59,7 @@ export default async function HostedAdDetailPage({ params }: { params: Promise<{
     <section className="rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-navy-950">Campaign timeline</h2>
       <p className="mt-1 text-sm text-navy-700/65">Submission, payment and moderation events recorded for this ad.</p>
-      {timeline.length ? <ol className="mt-5 space-y-4 border-l border-navy-200 pl-4">{timeline.map((event, index) => <li key={`${event.title}-${index}`} className="relative"><span className="absolute -left-[1.32rem] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-navy-700 ring-1 ring-navy-200" /><p className="text-sm font-semibold capitalize text-navy-950">{event.title}</p><p className="mt-0.5 text-xs text-navy-700/60">{formatDateTime(event.at)}</p><p className="mt-1 break-words text-sm text-navy-700/75">{event.detail}</p></li>)}</ol> : <p className="mt-4 text-sm text-navy-700/70">No timeline events have been recorded yet.</p>}
+      {timeline.length ? <ol className="mt-5 space-y-4 border-l border-navy-200 pl-4">{timeline.map((event, index) => <li key={`${event.title}-${index}`} className="relative"><span className="absolute -left-[1.32rem] top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-navy-700 ring-1 ring-navy-200" /><p className="text-sm font-semibold capitalize text-navy-950">{event.title}</p><p className="mt-0.5 text-xs text-navy-700/60">{formatDateTime(event.at)}</p><p className="mt-1 break-words text-sm text-navy-700/75">{event.detail}</p>{event.title === "Payment attempt started" ? null : null}</li>)}</ol> : <p className="mt-4 text-sm text-navy-700/70">No timeline events have been recorded yet.</p>}
     </section>
   </div>;
 }
