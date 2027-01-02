@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
   const note = typeof record.note === "string" ? record.note.slice(0, 500) : null;
 
   try {
-    const result = await getWebhookDb().transaction(async (tx) => {
+    const result = await withWebhookDb((db) => db.transaction(async (tx) => {
       const [order] = await tx
         .select()
         .from(orders)
@@ -69,7 +69,7 @@ export async function POST(request: Request, { params }: RouteContext): Promise<
       });
 
       return { status: "recorded" as const };
-    });
+    }));
 
     if (result.status === "not_found") return errorResponse("Order not found", 404);
     if (result.status === "not_settled") {
