@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
+import { auditLogs, hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import { HOSTED_AD_CATEGORIES, calculateHostedAdPrice } from "@/lib/hosted-ads/pricing";
 
@@ -42,5 +42,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     updatedAt: new Date(),
   }).where(and(eq(hostedAds.id, id), eq(hostedAds.advertiserId, auth.user.id), eq(hostedAds.status, "pending_payment"))).returning({ id: hostedAds.id, durationDays: hostedAds.durationDays, categories: hostedAds.categories, priceCents: hostedAds.priceCents, currency: hostedAds.currency });
   if (!updated) return errorResponse("The ad changed while you were editing it. Refresh and try again.", 409);
+  await db.insert(auditLogs).values({
+    actorId: auth.user.id, actorRoleSnapshot: auth.user.role, targetType: "hosted_ad", targetId: id,
+    action: "hosted_ad_amount_adjusted",
+    metadataJson: { previous_duration_days: ad.durationDays, new_duration_days: updated.durationDays, previous_categories: ad.categories, new_categories: updated.categories, previous_price_cents: ad.priceCents, new_price_cents: updated.priceCents },
+  });
   return jsonResponse({ updated: true, ad: updated });
 }
