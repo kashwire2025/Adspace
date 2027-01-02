@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders, platformConfigs } from "@/lib/db/schema";
 import { calculatePricing } from "@/lib/pricing";
 import { assertResolvablePublicDestinationUrl } from "@/lib/security/destination";
@@ -53,8 +53,7 @@ export async function POST(request: Request): Promise<Response> {
     try { pricing = calculatePricing(parsed.data.ad_spend_cents); }
     catch { return errorResponse("Invalid ad spend", 400); }
 
-    const db = getWebhookDb();
-    const result = await db.transaction(async (tx) => {
+    const result = await withWebhookDb((db) => db.transaction(async (tx) => {
       const [platform] = await tx.select().from(platformConfigs)
         .where(eq(platformConfigs.platformKey, parsed.data.platform_key)).limit(1);
       if (!platform) return { kind: "platform_missing" as const };
@@ -90,7 +89,7 @@ export async function POST(request: Request): Promise<Response> {
         metadataJson: { termsVersion: ACTIVE_TERMS_VERSION, acceptedAt: acceptedAt.toISOString(), acceptancePoint: "campaign_submission", platformKey: platform.platformKey },
       });
       return { kind: "created" as const, order };
-    });
+    }));
 
     if (result.kind === "platform_missing") return errorResponse("Platform not found", 404);
     if (result.kind === "platform_inactive") return errorResponse("Platform is not active", 409);

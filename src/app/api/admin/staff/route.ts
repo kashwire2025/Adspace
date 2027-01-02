@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { emailVerificationTokens, staffAssignments, users } from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
@@ -55,13 +55,12 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse("Enter a valid name, email, role, and password of at least 12 characters.", 422);
   }
 
-  const db = getWebhookDb();
   const rawToken = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   let createdUserId: string;
 
   try {
-    const created = await db.transaction(async (tx) => {
+    const created = await withWebhookDb((db) => db.transaction(async (tx) => {
       const [account] = await tx.insert(users).values({
         email: parsed.data.email,
         name: parsed.data.name,
@@ -90,7 +89,7 @@ export async function POST(request: Request): Promise<Response> {
       });
 
       return account;
-    });
+    }));
     createdUserId = created.id;
   } catch (error) {
     const databaseCode =
@@ -124,7 +123,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!emailResult.ok) throw new Error("Verification email could not be delivered");
   } catch (error) {
     try {
-      await db.transaction(async (tx) => {
+      await withWebhookDb((db) => db.transaction(async (tx) => {
         await tx.delete(emailVerificationTokens).where(and(
           eq(emailVerificationTokens.userId, createdUserId),
           eq(emailVerificationTokens.tokenHash, tokenHash),
@@ -133,7 +132,7 @@ export async function POST(request: Request): Promise<Response> {
           eq(users.id, createdUserId),
           isNull(users.emailVerifiedAt),
         ));
-      });
+      }));
     } catch (cleanupError) {
       console.error("Staff account rollback cleanup failed", cleanupError);
     }

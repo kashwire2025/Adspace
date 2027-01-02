@@ -51,26 +51,41 @@ jobs:
           NODE
       - name: Validate Wrangler bindings
         run: npx wrangler types --env-interface CloudflareEnv
+      - name: Validate Drizzle snapshot chain
+        run: |
+          baseline_hash="$(sha256sum drizzle/0000_gray_lifeguard.sql | cut -d' ' -f1)"
+          grep -q "$baseline_hash" scripts/baseline-existing-neon.sql
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const journal = JSON.parse(fs.readFileSync("drizzle/meta/_journal.json", "utf8"));
+          const seen = new Set();
+          let previousId = "00000000-0000-0000-0000-000000000000";
+          for (const [position, entry] of journal.entries.entries()) {
+            if (entry.idx !== position) throw new Error(`Migration journal index mismatch at ${position}`);
+            const sqlPath = path.join("drizzle", `${entry.tag}.sql`);
+            const snapshotPath = path.join("drizzle/meta", `${String(entry.idx).padStart(4, "0")}_snapshot.json`);
+            if (!fs.existsSync(sqlPath)) throw new Error(`Missing migration SQL: ${sqlPath}`);
+            if (!fs.existsSync(snapshotPath)) throw new Error(`Missing migration snapshot: ${snapshotPath}`);
+            const snapshot = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
+            if (snapshot.prevId !== previousId) {
+              throw new Error(`Broken Drizzle snapshot chain at ${snapshotPath}: expected prevId ${previousId}, received ${snapshot.prevId}`);
+            }
+            if (!snapshot.id || seen.has(snapshot.id)) throw new Error(`Missing or duplicate snapshot id at ${snapshotPath}`);
+            seen.add(snapshot.id);
+            previousId = snapshot.id;
+          }
+          console.log(`Validated ${journal.entries.length} migration files and their snapshot parent chain.`);
+          NODE
       - name: Preserve generated Drizzle schema diff for review
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: drizzle-schema-diff
           path: |
-            drizzle/0011_ci_schema_check.sql
-            drizzle/meta/0011_snapshot.json
+            drizzle/0016_ci_schema_check.sql
+            drizzle/meta/0016_snapshot.json
           if-no-files-found: ignore
-      - name: Validate Drizzle snapshot chain
-        run: |
-          baseline_hash="$(sha256sum drizzle/0000_gray_lifeguard.sql | cut -d' ' -f1)"
-          grep -q "$baseline_hash" scripts/baseline-existing-neon.sql
-          before="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
-          DATABASE_URL=postgresql://drizzle:drizzle@127.0.0.1:5432/adspace npx drizzle-kit generate --name=ci_schema_check
-          after="$(find drizzle -maxdepth 1 -name '*.sql' | wc -l)"
-          if [ "$after" -gt "$before" ]; then
-            echo "Drizzle detected schema changes; review and commit a migration with its snapshot."
-            exit 1
-          fi
       - name: Type-check
         run: npm run typecheck
       - name: Unit tests

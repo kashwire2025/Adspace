@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, emailVerificationTokens, users } from "@/lib/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { sendTransactionalEmail } from "@/lib/email/brevo";
@@ -60,13 +60,12 @@ export async function POST(request: Request): Promise<Response> {
     return errorResponse("Security verification failed. Please complete the challenge again.", 403);
   }
 
-  const db = getWebhookDb();
   const rawToken = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   let createdUserId: string;
 
   try {
-    const created = await db.transaction(async (tx) => {
+    const created = await withWebhookDb((db) => db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values({
         name: parsed.data.name,
         country: parsed.data.country,
@@ -92,7 +91,7 @@ export async function POST(request: Request): Promise<Response> {
         metadataJson: { termsVersion: ACTIVE_TERMS_VERSION, acceptedAt: new Date().toISOString(), acceptancePoint: "registration" },
       });
       return user;
-    });
+    }));
     createdUserId = created.id;
   } catch (error) {
     const databaseCode = typeof error === "object" && error !== null && "code" in error
@@ -121,10 +120,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!emailResult.ok) throw new Error("Verification email could not be delivered");
   } catch (error) {
     try {
-      await db.transaction(async (tx) => {
+      await withWebhookDb((db) => db.transaction(async (tx) => {
         await tx.delete(emailVerificationTokens).where(and(eq(emailVerificationTokens.userId, createdUserId), eq(emailVerificationTokens.tokenHash, tokenHash)));
         await tx.delete(users).where(and(eq(users.id, createdUserId), isNull(users.emailVerifiedAt)));
-      });
+      }));
     } catch (cleanupError) {
       console.error("Registration rollback cleanup failed", cleanupError);
     }

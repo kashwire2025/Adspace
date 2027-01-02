@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { getDb } from "@/lib/db/client";
 import { hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import { calculatePaystackCustomerFee, initializePaystackTransaction, makePaystackReference } from "@/lib/payments/paystack";
@@ -21,7 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try { body = await request.json(); } catch { return errorResponse("Invalid JSON body", 400); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) return errorResponse("Invalid payment selection", 422);
-  const db = getWebhookDb();
+  const db = getDb();
   const [ad] = await db.select().from(hostedAds).where(and(eq(hostedAds.id, id), eq(hostedAds.advertiserId, auth.user.id))).limit(1);
   if (!ad) return errorResponse("Hosted ad order not found.", 404);
   if (ad.status !== "pending_payment") return errorResponse("This hosted ad is not awaiting payment.", 409);

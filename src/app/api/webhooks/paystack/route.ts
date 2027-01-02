@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { withWebhookDb } from "@/lib/db/transaction-client";
 import { auditLogs, orders, paymentAttempts, payments, hostedAds, hostedAdPaymentAttempts } from "@/lib/db/schema";
 import { getPaystackSecret, verifyPaystackTransaction, verifyPaystackWebhookSignature } from "@/lib/payments/paystack";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
@@ -39,7 +39,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (event.event === "bank.transfer.rejected") {
     try {
-      const db = getWebhookDb();
+      return await withWebhookDb(async (db) => {
       const [attempt] = await db.select({ id: paymentAttempts.id, orderId: paymentAttempts.orderId })
         .from(paymentAttempts).where(and(eq(paymentAttempts.providerRef, reference), eq(paymentAttempts.provider, "paystack"))).limit(1);
       if (!attempt) return jsonResponse({ received: true, ignored: true });
@@ -52,6 +52,7 @@ export async function POST(request: Request): Promise<Response> {
         });
       }
       return jsonResponse({ received: true, rejected: changed.length > 0 });
+      });
     } catch (error) {
       console.error("Paystack bank transfer rejection processing failed", error);
       return errorResponse("Paystack webhook processing failed", 500);
@@ -69,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ received: true, verified: false, ignored: true });
     }
 
-    const db = getWebhookDb();
+    return await withWebhookDb(async (db) => {
     const [hostedAttempt] = await db.select().from(hostedAdPaymentAttempts)
       .where(eq(hostedAdPaymentAttempts.providerRef, reference)).limit(1);
     if (hostedAttempt) {
@@ -203,6 +204,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (outcome.kind === "inactive") return jsonResponse({ received: true, ignored: true });
     return jsonResponse({ received: true, paid: outcome.kind === "paid", duplicate: outcome.kind === "duplicate" });
+    });
   } catch (error) {
     console.error("POST /api/webhooks/paystack failed", error);
     return errorResponse("Paystack webhook processing failed", 500);

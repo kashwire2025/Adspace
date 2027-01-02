@@ -1,7 +1,7 @@
 import { and, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { requireUserApi } from "@/lib/auth/session";
-import { getWebhookDb } from "@/lib/db/transaction-client";
+import { getDb } from "@/lib/db/client";
 import { hostedAds } from "@/lib/db/schema";
 import { errorResponse, jsonResponse } from "@/lib/api/http";
 import { HOSTED_AD_CATEGORIES, calculateHostedAdPrice } from "@/lib/hosted-ads/pricing";
@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const selected = url.searchParams.getAll("category");
   if (selected.some((id) => !categoryIds.includes(id as (typeof categoryIds)[number]))) return errorResponse("Invalid category filter", 400);
-  const db = getWebhookDb();
+  const db = getDb();
   const rows = await db.select({
     id: hostedAds.id, title: hostedAds.title, description: hostedAds.description,
     destinationUrl: hostedAds.destinationUrl, creativeUrl: hostedAds.creativeUrl,
@@ -96,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse("This ad cannot be submitted because it appears to violate the advertising policy.", 422);
     }
 
-    const db = getWebhookDb();
+    const db = getDb();
     const [ad] = await db.insert(hostedAds).values({
       advertiserId: auth.user.id, title: parsed.data.title, description: parsed.data.description,
       destinationUrl: destination.href, creativeUrl: uploaded.url, creativeFileId: uploaded.fileId,
