@@ -1275,6 +1275,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "hidden_from_advertiser": {
+          "name": "hidden_from_advertiser",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "false"
         }
       },
       "indexes": {
