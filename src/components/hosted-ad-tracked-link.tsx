@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
-export function HostedAdTrackedLink({ adId, href, children, className, imageAlt }: {
+export function HostedAdTrackedLink({ adId, href, children, className, trackImpression = true }: {
   adId: string;
   href: string;
   children: ReactNode;
