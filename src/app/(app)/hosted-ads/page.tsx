@@ -18,7 +18,9 @@ export default async function HostedAdsPage({ searchParams }: { searchParams: Pr
   const db = getDb();
   const ads = await db.select().from(hostedAds).where(eq(hostedAds.advertiserId, user.id)).orderBy(desc(hostedAds.createdAt));
   const attempts = ads.length ? await db.select().from(hostedAdPaymentAttempts).where(inArray(hostedAdPaymentAttempts.hostedAdId, ads.map((ad) => ad.id))).orderBy(desc(hostedAdPaymentAttempts.createdAt)) : [];
-  const failedAdIds = new Set(attempts.filter((attempt) => attempt.status === "failed").map((attempt) => attempt.hostedAdId));
+  const latestAttemptByAd = new Map<string, (typeof attempts)[number]>();
+  for (const attempt of attempts) if (!latestAttemptByAd.has(attempt.hostedAdId)) latestAttemptByAd.set(attempt.hostedAdId, attempt);
+  const failedAdIds = new Set([...latestAttemptByAd.values()].filter((attempt) => attempt.status === "failed").map((attempt) => attempt.hostedAdId));
   const visible = filter === "all" ? ads : filter === "payment_failed" ? ads.filter((ad) => ad.status === "pending_payment" && failedAdIds.has(ad.id)) : ads.filter((ad) => ad.status === filter);
   const counts = Object.fromEntries(statuses.map((status) => [status, status === "all" ? ads.length : status === "payment_failed" ? ads.filter((ad) => ad.status === "pending_payment" && failedAdIds.has(ad.id)).length : ads.filter((ad) => ad.status === status).length]));
 
