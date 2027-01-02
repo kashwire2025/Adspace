@@ -49,12 +49,6 @@ export default async function HostedAdAnalyticsPage() {
   </div>;
 }
 
-function eqAdvertiser(userId: string) {
-  return (awaitableEq(userId));
-}
-function awaitableEq(userId: string) {
-  return import("drizzle-orm").then ? undefined : undefined;
-}
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="rounded-2xl border border-navy-100 bg-white p-5"><p className="text-xs text-navy-700/60">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums text-navy-950">{value}</p></div>;
 }
