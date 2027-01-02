@@ -48,6 +48,7 @@ export default async function HostedAdDetailPage({ params }: { params: Promise<{
         <div><dt className="text-xs text-navy-700/60">Campaign price (before gateway fee)</dt><dd className="mt-1 text-sm font-semibold text-navy-950">{formatCents(ad.priceCents, ad.currency)}</dd></div>
         <div><dt className="text-xs text-navy-700/60">Created</dt><dd className="mt-1 text-sm text-navy-950">{formatDateTime(ad.createdAt)}</dd></div>
         <div><dt className="text-xs text-navy-700/60">Expiry</dt><dd className="mt-1 text-sm text-navy-950">{ad.expiresAt ? formatDateTime(ad.expiresAt) : "Not scheduled yet"}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-xs text-navy-700/60">Audience targeting</dt><dd className="mt-1 text-sm text-navy-950">{ad.targetCountries.includes("*") ? "Worldwide" : ad.targetCountries.join(", ")}</dd></div>
       </dl>
       {ad.status === "pending_payment" ? <Link href={`/ads/${ad.id}/checkout`} className="mt-5 inline-flex rounded-xl bg-navy-950 px-4 py-2.5 text-sm font-semibold text-white">Continue to checkout</Link> : null}
       {ad.moderationReason ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Moderation note: {ad.moderationReason}</p> : null}
