@@ -8,17 +8,27 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
   href: string;
   children: ReactNode;
   className?: string;
-  imageAlt?: string;
   trackImpression?: boolean;
 }) {
+  const anchorRef = useRef<HTMLAnchorElement>(null);
+  const recordedRef = useRef(false);
+
   useEffect(() => {
-    if (!trackImpression) return;
-    void fetch(`/api/hosted-ads/${adId}/event`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ event: "impression" }),
-      keepalive: true,
-    }).catch(() => undefined);
+    const element = anchorRef.current;
+    if (!trackImpression || !element || recordedRef.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (recordedRef.current || !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)) return;
+      recordedRef.current = true;
+      void fetch(`/api/hosted-ads/${adId}/event`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event: "impression" }),
+        keepalive: true,
+      }).catch(() => undefined);
+      observer.disconnect();
+    }, { threshold: 0.5 });
+    observer.observe(element);
+    return () => observer.disconnect();
   }, [adId, trackImpression]);
 
   function trackClick() {
@@ -30,5 +40,5 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
     }).catch(() => undefined);
   }
 
-  return <a href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick} ref={anchorRef}>{children}</a>;
+  return <a ref={anchorRef} href={href} target="_blank" rel="noopener noreferrer sponsored" className={className} onClick={trackClick}>{children}</a>;
 }
