@@ -39,7 +39,7 @@ export async function GET(request: Request): Promise<Response> {
   const rows = await db.select({
     id: hostedAds.id, title: hostedAds.title, description: hostedAds.description,
     destinationUrl: hostedAds.destinationUrl, creativeUrl: hostedAds.creativeUrl,
-    categories: hostedAds.categories, publishedAt: hostedAds.publishedAt, expiresAt: hostedAds.expiresAt,
+    categories: hostedAds.categories, targetCountries: hostedAds.targetCountries, publishedAt: hostedAds.publishedAt, expiresAt: hostedAds.expiresAt,
   }).from(hostedAds).where(and(eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, new Date())))
     .orderBy(desc(hostedAds.publishedAt)).limit(100);
   const countryVisible = rows.filter((ad) => ad.targetCountries.includes("*") || (visitorCountry && visitorCountry !== "XX" && ad.targetCountries.includes(visitorCountry)));
