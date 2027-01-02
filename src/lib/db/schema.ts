@@ -388,3 +388,23 @@ export const hostedAdReports = pgTable(
   },
   (table) => [index("idx_hosted_ad_reports_status").on(table.status, table.createdAt.desc())],
 );
+
+
+export const hostedAdAnalyticsEvents = pgTable(
+  "hosted_ad_analytics_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hostedAdId: uuid("hosted_ad_id").notNull().references(() => hostedAds.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    countryCode: char("country_code", { length: 2 }),
+    referrerHost: text("referrer_host"),
+    eventDate: date("event_date").notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("hosted_ad_analytics_event_type_check", sql`event_type IN ('impression', 'click')`),
+    check("hosted_ad_analytics_country_check", sql`country_code IS NULL OR country_code ~ '^[A-Z]{2}$'`),
+    index("idx_hosted_ad_analytics_ad_date").on(table.hostedAdId, table.eventDate),
+    index("idx_hosted_ad_analytics_date_country").on(table.eventDate, table.countryCode),
+  ],
+);
