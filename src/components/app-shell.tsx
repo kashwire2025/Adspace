@@ -9,6 +9,7 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/orders", label: "External campaigns" },
   { href: "/hosted-ads", label: "My hosted ads" },
+  { href: "/hosted-ads/analytics", label: "Hosted ad analytics" },
   { href: "/campaigns/new", label: "Advertise on platforms" },
   { href: "/ads", label: "Browse hosted ads" },
   { href: "/ads#categories", label: "Hosted ad categories" },
