@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { and, eq, gte } from "drizzle-orm";
 
-import { getWebhookDb } from "../db/transaction-client";
+import { withWebhookDb } from "../db/transaction-client";
 import { auditLogs, orders, payments } from "../db/schema";
 import type { PaymentWebhookPayload } from "../schemas/order";
 
@@ -74,8 +74,7 @@ export async function processPaymentWebhook(
     };
   }
 
-  const db = getWebhookDb();
-
+  return withWebhookDb(async (db) => {
   const transactionResult = await db.transaction(async (tx) => {
     const [order] = await tx
       .select()
@@ -253,4 +252,5 @@ export async function processPaymentWebhook(
   }
 
   return transactionResult.value as PaymentWebhookResult;
+  });
 }
