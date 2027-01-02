@@ -12,6 +12,7 @@ export function HostedAdTrackedLink({ adId, href, children, className, trackImpr
   trackImpression?: boolean;
 }) {
   useEffect(() => {
+    if (!trackImpression) return;
     void fetch(`/api/hosted-ads/${adId}/event`, {
       method: "POST",
       headers: { "content-type": "application/json" },
