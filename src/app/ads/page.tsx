@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
@@ -17,8 +18,11 @@ export default async function HostedAdsMarketplace({ searchParams }: { searchPar
   const params = await searchParams;
   const selected = (Array.isArray(params.category) ? params.category : params.category ? [params.category] : []).filter((id) => HOSTED_AD_CATEGORIES.some((c) => c.id === id));
   const db = getDb();
+  const requestHeaders = await headers();
+  const visitorCountry = (requestHeaders.get("cf-ipcountry") ?? "").toUpperCase();
   const rows = await db.select().from(hostedAds).where(and(eq(hostedAds.status, "published"), gt(hostedAds.expiresAt, new Date()))).orderBy(desc(hostedAds.publishedAt)).limit(100);
-  const ads = selected.length ? rows.filter((ad) => selected.some((id) => ad.categories.includes(id))) : rows;
+  const countryVisible = rows.filter((ad) => ad.targetCountries.includes("*") || (visitorCountry && visitorCountry !== "XX" && ad.targetCountries.includes(visitorCountry)));
+  const ads = selected.length ? countryVisible.filter((ad) => selected.some((id) => ad.categories.includes(id))) : countryVisible;
   return <main className="mx-auto min-h-[65vh] max-w-6xl space-y-7 px-4 py-10 sm:px-6">
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-navy-700/60">Chiptrakk Ads</p><h1 className="mt-1 text-3xl font-semibold tracking-tight text-navy-950">Discover advertised products and services</h1><p className="mt-2 text-sm text-navy-700/70">Browse sponsored listings published directly by advertisers.</p></div><Link href="/ads/new" className="rounded-xl bg-navy-950 px-4 py-3 text-sm font-semibold text-white">Advertise on Chiptrakk Ads</Link></div>
     <section id="categories" className="scroll-mt-24"><h2 className="text-sm font-semibold text-navy-950">Browse categories</h2><p className="mt-1 text-xs text-navy-700/65">Choose one or more categories to filter sponsored listings.</p><form className="mt-2 flex flex-wrap gap-2">{HOSTED_AD_CATEGORIES.map((c) => <label key={c.id} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${c.color}`}><input type="checkbox" name="category" value={c.id} defaultChecked={selected.includes(c.id)} />{c.label}</label>)}<button className="rounded-full bg-navy-950 px-3 py-1.5 text-xs font-semibold text-white">Apply filters</button><Link href="/ads" className="rounded-full px-3 py-1.5 text-xs underline">Clear</Link></form></section>
